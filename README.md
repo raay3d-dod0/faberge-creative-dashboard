@@ -1,0 +1,59 @@
+# Fabergé · Live creative dashboard  — **Sandbox data**
+
+> **Sandbox data.** Every number in this tool comes from the AI Marketing Kombat sandbox: synthetic data generated for the final, not real Fabergé results. Every preview is a placeholder.
+
+A working tool that shows every Meta and Google Ads creative for Fabergé in one place, with its numbers from **Meta, Google Ads, Triple Whale and GA4**. It reads the four APIs live, so the next week (and new ads or campaigns) appears on its own, with no code changes.
+
+**Live link:** _added after deployment_ · **Video (≤90 s):** [`docs/video.mp4`](docs/video.mp4) · **Diagram:** [`docs/diagram.png`](docs/diagram.png) · **How we worked with AI:** [`AI.md`](AI.md) · **What's next:** [`WHATS_NEXT.md`](WHATS_NEXT.md)
+
+## Run it
+
+Needs Node.js 20 or newer. No packages to install.
+
+```bash
+cp .env.example .env      # then paste your own sandbox keys into .env (never commit it)
+npm start                 # http://localhost:3000
+npm run verify            # (second terminal) checks the dashboard's totals against the APIs
+```
+
+Settings (in `.env` or as environment variables): `META_TOKEN`, `GOOGLE_TOKEN`, `GOOGLE_DEV_TOKEN`, `TW_KEY` (required); `META_ACCOUNT`, `GOOGLE_CUSTOMER`, `GOOGLE_MANAGER`, `TW_SHOP`, `GA4_PROPERTY`, `SANDBOX_BASE` (default `https://api.aimk.tech`), `PORT`, `REFRESH_MINUTES` (default 10). Keys stay on the server and are never sent to the browser.
+
+Deploy: the same code runs as one Vercel function (`api/index.js`, `vercel.json`) with the settings above as environment variables.
+
+## What a marketer can do
+
+Layout: a left menu (Overview, Creatives, Funnel, Breakdowns, Attribution, Weekly report, Data & definitions), one row of filter pills shared by every page, and a side panel for any creative. The Overview opens on metric tabs (spend, impressions, clicks, CTR, add to carts, purchases, revenue, TW ROAS) driving one chart, then channels, biggest changes, creatives that need attention, and the top creatives.
+
+
+| Need (from the brief) | Where |
+|---|---|
+| See every Meta and Google creative on its own: name, **ID**, channel, campaign, format, preview | **Creatives** tab (table or gallery). One row per Meta ad, Google ad, or Performance Max asset group. Never merged; same names are flagged and the ID is always shown. Click a row for the full preview, copy, IDs and trend. |
+| Pick any period, from one week to all data, and compare with another period | **Date** pill (last week, any single week, last 2/4/8 weeks, all data, custom dates) and **Compare** pill (previous 4 weeks as a weekly average, previous period, custom, none). The Overview chart draws the period against the comparison (dashed). Sums are compared per week when periods differ in length. |
+| Filter and compare by channel, campaign and funnel stage | Channel chips (Meta, Performance Max, Demand Gen, Shopping, YouTube, Search), stage chips (Awareness / Consideration / Conversion), campaign, market, format, status, search by name or ID. Group the table by campaign, channel, stage, market or format. |
+| Spend, impressions, clicks, CTR, add to carts, purchases, revenue, Triple Whale ROAS — and say when data is missing | All columns, plus reach, frequency, CPM, CPC, landing page views, sessions, checkouts, cost per purchase, appointments and enquiries. Missing numbers show **n/a** with the reason on hover (for example "Google Ads does not report reach per ad"). |
+| Show the new week on Thursday without code changes | Dates, weeks, campaigns and ads are all read from the APIs. The server re-reads them every 10 minutes; the open page picks up new data within a minute. |
+| Their weekly report | **Weekly report** tab: exact dates and time zone, summary, by platform / stage / market / campaign, per-creative table, fatigue watch, suggested next steps, attribution check, limitations. Print to PDF or download CSV. |
+| Which creatives work, at which stage, where people drop off | **Funnel** tab (impression → click → session → add to cart → checkout → purchase, by channel, stage and format) and stage-aware rankings in the report. |
+| Triple Whale vs Meta and Google | **Attribution** tab. Choose any Triple Whale model and window. |
+
+## How the numbers are built
+
+* **Meta Marketing API**: ads with their creatives (all statuses, including archived and deleted), daily ad insights with actions, custom conversions (appointments, enquiries). Reach and frequency are asked from Meta for the exact period, because they can't be added up across days or ads.
+* **Google Ads API (GAQL)**: ads (Search, Shopping, YouTube, Demand Gen) and Performance Max asset groups, daily metrics, conversions per conversion action category, assets for previews, shopping products, locations.
+* **Triple Whale** (`pixel_joined_tvf` via the SQL endpoint): orders, revenue, sessions, add to carts, checkouts and leads per ad per day, for the chosen attribution model and window. Joined on the same ad ID (asset group ID for Performance Max).
+* **GA4 Data API**: sessions, add to carts, checkouts, purchases. Joined on the Google Ads creative ID, or on the UTM ad content (ad name) plus the UTM campaign for Meta.
+* "Data through" = the day before the ad account's today, in the account's time zone (Europe/London). Weeks run Monday to Sunday.
+
+`npm run verify` compares the dashboard with fresh API totals for the latest week, the 4 weeks before it, and all data. Spend, impressions and clicks (Meta account level, Google customer level), Meta reach and add to carts for the top ad, Google add to carts, Triple Whale spend, revenue and orders all match to the penny (39/39 checks).
+
+## Files
+
+```
+src/sources/   meta.js · google.js · triplewhale.js · ga4.js   — API readers (same requests as the real APIs)
+src/store.js   builds one snapshot: creatives + daily numbers from all four sources
+src/classify.js  channel, funnel stage (with the reason), format, market, product rules
+src/report.js  numbers for any period, weekly series, breakdowns
+src/app.js     JSON API + static files     src/server.js  local server     api/index.js  Vercel entry
+public/        the dashboard (plain HTML, CSS and JavaScript modules; no build step)
+scripts/verify.js  checks the dashboard against the APIs
+```

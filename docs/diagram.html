@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f5f3ee;color:#17150f}
+.w{width:1600px;height:1000px;position:relative;padding:40px 48px;box-sizing:border-box}
+h1{font-family:Georgia,serif;font-weight:600;font-size:34px;margin:0;color:#7b1626}
+.sub{color:#4f4c45;margin:6px 0 0;font-size:16px}
+.badge{position:absolute;right:48px;top:44px;background:#fff4d6;border:1px solid #f0cf7a;color:#7a4a00;font-weight:700;padding:6px 14px;border-radius:99px}
+.col{position:absolute;top:150px;bottom:110px;box-sizing:border-box;border-radius:14px;padding:18px}
+.c1{left:48px;width:330px;background:#fff;border:1px solid #e5e1d7}
+.c2{left:470px;width:560px;background:#fff;border:1px solid #e5e1d7}
+.c3{left:1120px;width:432px;background:#fff;border:1px solid #e5e1d7}
+.ct{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a867c;font-weight:700;margin-bottom:12px}
+.box{border:1px solid #e5e1d7;border-radius:10px;padding:12px 14px;margin-bottom:12px;background:#faf9f6}
+.box b{display:block;font-size:16px;margin-bottom:3px}
+.box span{font-size:13px;color:#4f4c45;line-height:1.4;display:block}
+.m{border-left:4px solid #2a78d6}.g{border-left:4px solid #eb6834}.t{border-left:4px solid #1baf7a}.a{border-left:4px solid #eda100}
+.rule{border-left:4px solid #6250d6}
+.ai{position:absolute;left:470px;right:48px;bottom:24px;font-size:14px;color:#17150f;background:#efeafd;border:1px solid #d9d1f7;border-radius:10px;padding:10px 14px}
+.arrow{position:absolute;top:470px;font-size:40px;color:#8a867c}
+</style></head><body><div class="w">
+<h1>Fabergé live creative dashboard — how it works</h1>
+<p class="sub">Read live from four APIs → one snapshot per refresh (every 10 min) → numbers for any period, compared with any other period.</p>
+<div class="badge">● Sandbox data</div>
+<div class="col c1"><div class="ct">1 · Where the data comes from</div>
+<div class="box m"><b>Meta Marketing API</b><span>Ads + creatives (all statuses), daily ad insights &amp; actions, custom conversions, reach per exact period, placements, countries</span></div>
+<div class="box g"><b>Google Ads API (GAQL)</b><span>Search, Shopping, YouTube, Demand Gen ads; Performance Max asset groups; conversions by category; assets; products; locations</span></div>
+<div class="box t"><b>Triple Whale (SQL)</b><span>Orders, revenue, sessions, add to carts, checkouts, leads per ad per day, for any attribution model + window</span></div>
+<div class="box a"><b>GA4 Data API</b><span>Sessions, add to carts, checkouts, purchases by Google creative ID and by UTM ad content</span></div>
+<span style="font-size:12px;color:#8a867c">Keys stay on the server (.env / host settings). Nothing is hard-coded about dates, ads or campaigns.</span>
+</div>
+<div class="arrow" style="left:400px">→</div>
+<div class="col c2"><div class="ct">2 · What the tool calculates (Node server)</div>
+<div class="box"><b>Join</b><span>One row per creative: Meta ad ID · Google ad ID · PMax asset group ID. Triple Whale joins on the same IDs; GA4 on creative ID, or ad name + UTM campaign (shared names are never guessed).</span></div>
+<div class="box"><b>Label</b><span>Channel · funnel stage (campaign name → objective → bidding, with the reason) · format · market · product · audience (TOF/BOF)</span></div>
+<div class="box"><b>Period maths</b><span>"Data through" = account's yesterday (Europe/London). Mon–Sun weeks. Sums per period; ratios recomputed from sums; reach asked from Meta per period. Comparison scaled per week when lengths differ.</span></div>
+<div class="box rule"><b>Fixed rules (no AI)</b><span>Small-sample flags · fatigue (CTR vs own best + frequency) · stage-aware strongest / weakest · suggested next step with its reason · attribution gaps · data-quality notes</span></div>
+<div class="box"><b>Check</b><span>npm run verify: totals vs fresh API calls at account / customer level — 39/39 match to the penny</span></div>
+</div>
+<div class="arrow" style="left:1052px">→</div>
+<div class="col c3"><div class="ct">3 · What the marketer sees (browser)</div>
+<div class="box"><b>Weekly report</b><span>Their request: dates, summary, by platform / stage / market / campaign, every creative, fatigue, next steps, attribution, limits · PDF · CSV</span></div>
+<div class="box"><b>Creatives</b><span>Table or gallery, preview, ID, all metrics with change vs comparison, n/a with reason; detail panel with trend + breakdowns</span></div>
+<div class="box"><b>Funnel</b><span>Impression → click → session → add to cart → checkout → purchase, by channel, stage, format</span></div>
+<div class="box"><b>Breakdowns · Attribution · Data</b><span>Placements, markets, products · Triple Whale vs Meta / Google / GA4 · sources, freshness, definitions</span></div>
+</div>
+<div class="ai"><b>Where AI is used:</b> to build the tool (Claude Code wrote and checked the code). <b>Not</b> inside the tool: every summary line and suggestion is a visible rule over the numbers.</div>
+</div></body></html>

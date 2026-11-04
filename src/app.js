@@ -1,0 +1,101 @@
+// Request handler shared by the local server (src/server.js) and the Vercel function (api/index.js).
+// Data is re-read from the APIs when it is older than REFRESH_MINUTES, so a new week appears by itself.
+import fs from 'node:fs';
+import path from 'node:path';
+import { config, missingKeys } from './config.js';
+import { buildSnapshot, DEFAULT_MODEL } from './store.js';
+import { periodNumbers, weekly, breakdowns, dailyTotals } from './report.js';
+
+let snap = null;
+let building = null;
+let lastError = null;
+
+export async function refresh() {
+  if (building) return building;
+  building = buildSnapshot()
+    .then((s) => {
+      const failed = Object.entries(s.status).filter(([, v]) => !v.ok);
+      // Keep the previous snapshot if every main source failed this time.
+      if (!snap || failed.length < Object.keys(s.status).length / 2) snap = s;
+      lastError = failed.length ? failed.map(([k, v]) => `${k}: ${v.error}`).join('; ') : null;
+      console.log(`[refresh] ${s.creatives.size} creatives, data ${s.dataStart}..${s.dataThrough}, ${s.buildMs} ms${failed.length ? `, ${failed.length} source errors` : ''}`);
+      return snap;
+    })
+    .catch((e) => { lastError = String(e.message || e); console.error('[refresh] failed', lastError); return snap; })
+    .finally(() => { building = null; });
+  return building;
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
+
+function send(res, code, body, type = 'application/json') {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.end(type === 'application/json' ? JSON.stringify(body) : body);
+}
+
+function info(s) {
+  return {
+    label: s.label, builtAt: s.builtAt, timezone: s.timezone, currency: s.currency, dataStart: s.dataStart, dataThrough: s.dataThrough,
+    accountToday: s.accountToday, weeks: s.weeks, channels: s.channels, stages: s.stages, twModels: s.twModels, defaultModel: DEFAULT_MODEL,
+    status: s.status, sources: s.sources, lastError, refreshMinutes: config.refreshMinutes,
+    creatives: [...s.creatives.values()],
+  };
+}
+
+export function ensureFresh() {
+  const age = snap ? Date.now() - new Date(snap.builtAt).getTime() : Infinity;
+  if (age > config.refreshMinutes * 60 * 1000) {
+    const p = refresh();
+    if (!snap) return p; // first load: wait
+  }
+  return Promise.resolve(snap);
+}
+
+export async function handler(req, res) {
+  const u = new URL(req.url, 'http://x');
+  try {
+    if (u.pathname.startsWith('/api/') || u.pathname === '/healthz') await ensureFresh();
+    if (u.pathname === '/healthz') return send(res, 200, { ok: !!snap, dataThrough: snap?.dataThrough, builtAt: snap?.builtAt, lastError });
+    if (u.pathname.startsWith('/api/')) {
+      if (!snap) await refresh();
+      if (!snap) return send(res, 503, { error: lastError || 'Data not loaded yet' });
+      const q = Object.fromEntries(u.searchParams);
+      const model = q.model || DEFAULT_MODEL.model; const window = q.window || DEFAULT_MODEL.window;
+      if (u.pathname === '/api/info') return send(res, 200, info(snap));
+      if (u.pathname === '/api/refresh' && req.method === 'POST') { await refresh(); return send(res, 200, { builtAt: snap.builtAt, dataThrough: snap.dataThrough, lastError }); }
+      if (u.pathname === '/api/numbers') {
+        const [cur, prev] = await Promise.all([
+          periodNumbers(snap, q.start, q.end, model, window),
+          q.cstart ? periodNumbers(snap, q.cstart, q.cend, model, window) : null,
+        ]);
+        return send(res, 200, { builtAt: snap.builtAt, model, window, current: cur, compare: prev });
+      }
+      if (u.pathname === '/api/daily' && req.method === 'POST') {
+        const body = await new Promise((ok, bad) => { let b = ''; req.on('data', (c) => { b += c; if (b.length > 2e6) bad(new Error('Too large')); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch (e) { bad(e); } }); });
+        const keys = Array.isArray(body.keys) ? body.keys.map(String) : [...snap.creatives.keys()];
+        const [cur, cmp] = await Promise.all([
+          dailyTotals(snap, body.start, body.end, keys, model, window),
+          body.cstart ? dailyTotals(snap, body.cstart, body.cend, keys, model, window) : null,
+        ]);
+        return send(res, 200, { current: cur, compare: cmp });
+      }
+      if (u.pathname === '/api/weekly') return send(res, 200, await weekly(snap, model, window));
+      if (u.pathname === '/api/breakdowns') return send(res, 200, await breakdowns(snap, q.start, q.end));
+      return send(res, 404, { error: 'Not found' });
+    }
+    // static files
+    const file = path.join(config.root, 'public', u.pathname === '/' ? 'index.html' : path.normalize(u.pathname).replace(/^(\.\.[/\\])+/, ''));
+    if (!file.startsWith(path.join(config.root, 'public'))) return send(res, 403, 'Forbidden', 'text/plain');
+    fs.readFile(file, (err, buf) => {
+      if (err) return send(res, 404, 'Not found', 'text/plain');
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      res.end(buf);
+    });
+  } catch (e) {
+    console.error(e);
+    send(res, 500, { error: String(e.message || e) });
+  }
+}
+
+const missing = missingKeys();
+if (missing.length) console.warn(`Missing settings: ${missing.join(', ')} — copy .env.example to .env and fill them in.`);
