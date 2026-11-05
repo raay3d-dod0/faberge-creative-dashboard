@@ -4,7 +4,7 @@
 
 A working tool that shows every Meta and Google Ads creative for Fabergé in one place, with its numbers from **Meta, Google Ads, Triple Whale and GA4**. It reads the four APIs once an hour, **stores the result**, and serves every page and AI chat from that stored copy, so the next week (and new ads or campaigns) appears on its own, with no code changes.
 
-**Live link:** [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app) · **Video (≤90 s):** [`docs/video.mp4`](docs/video.mp4) · **Diagram:** [`docs/diagram.png`](docs/diagram.png) · **How we worked with AI:** [`AI.md`](AI.md) · **What's next:** [`WHATS_NEXT.md`](WHATS_NEXT.md)
+**Live link:** [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app) · **Video (81 s):** [youtu.be/lgh_o7oj1Nw](https://youtu.be/lgh_o7oj1Nw) · **Diagram:** [`docs/diagram.png`](docs/diagram.png) · **How we worked with AI:** [`AI.md`](AI.md) · **What's next:** [`WHATS_NEXT.md`](WHATS_NEXT.md)
 
 ## Why the data is stored
 
