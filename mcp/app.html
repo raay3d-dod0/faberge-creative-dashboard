@@ -175,7 +175,7 @@ function pill(k, c) {
   return `<span class="d ${cls}">${flat ? '' : c > 0 ? '↑' : '↓'}${Math.abs(c) >= 999 ? '>999' : nf({ maximumFractionDigits: Math.abs(c) < 10 ? 1 : 0 }).format(Math.abs(c))}%</span>`;
 }
 const mval = (k, m) => (!m ? '–' : m.value == null ? `<span class="na" title="${H(m.missing || 'No data')}">No data</span>` : fm(k, m.value));
-const kpi = (k, m, label) => `<div class="kpi"><span>${H(label || LBL[k] || k)}</span><b>${mval(k, m)}</b>${m && m.value != null ? pill(k, m.change_pct) || '<span class="d">no comparison</span>' : `<span class="na">${H(m?.missing ? 'not reported' : '')}</span>`}</div>`;
+const kpi = (k, m, label) => `<div class="kpi"><span>${H(label || LBL[k] || k)}</span><b>${mval(k, m)}</b>${m && m.value != null ? pill(k, m.change_pct) : `<span class="na">${H(m?.missing ? 'not reported' : '')}</span>`}</div>`;
 const chLogo = (ch) => `<img class="logo" alt="" src="${ch === 'Meta' ? LOGOS.meta : ch === 'YouTube' ? LOGOS.youtube : LOGOS.google}">`;
 const dShort = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const range = (a, b) => { const A = new Date(`${a}T00:00:00Z`); const B = new Date(`${b}T00:00:00Z`); return A.getUTCMonth() === B.getUTCMonth() && A.getUTCFullYear() === B.getUTCFullYear() ? `${A.getUTCDate()}–${dShort(b)} ${B.getUTCFullYear()}` : `${dShort(a)} – ${dShort(b)} ${B.getUTCFullYear()}`; };
@@ -195,9 +195,10 @@ function dashLink() {
 }
 function head(sub) {
   const d = S.data || {}; const v = VIEW_OF[S.tool]; const showPeriod = v !== 'status';
-  const per = d.period ? `${range(d.period.start, d.period.end)}${d.comparison ? ` · vs ${range(d.comparison.start, d.comparison.end)}` : ''}` : '';
+  const per = d.period ? `${range(d.period.start, d.period.end)}${d.comparison ? ` · vs ${range(d.comparison.start, d.comparison.end)}` : ' · no comparison: there is no data before this period'}` : '';
   const canFull = (hostCtx.availableDisplayModes || []).includes('fullscreen');
-  return `<div class="top"><div>${S.stack.length ? '<button class="btn" data-a="back">← Back</button> ' : ''}<h1 style="display:inline">${H(sub || TITLES[v] || 'Fabergé')}</h1><div class="sub">${H(per)}${d.attribution ? ` · TW ${H(d.attribution.triple_whale_model)}, ${H(String(d.attribution.window).replace('_', ' '))}` : ''}</div></div>
+  const warn = d.warning ? `<div class="callout" style="margin:0 0 10px"><b>Some numbers are missing.</b> ${H(d.warning)}</div>` : '';
+  return `${warn}<div class="top"><div>${S.stack.length ? '<button class="btn" data-a="back">← Back</button> ' : ''}<h1 style="display:inline">${H(sub || TITLES[v] || 'Fabergé')}</h1><div class="sub">${H(per)}${d.attribution ? ` · TW ${H(d.attribution.triple_whale_model)}, ${H(String(d.attribution.window).replace('_', ' '))}` : ''}</div></div>
     <div class="right"><span class="badge">● Sandbox data</span>${showPeriod ? `<span class="seg">${PERIODS.map(([k, l]) => `<button data-period="${k}" class="${(S.args?.period || 'latest') === k ? 'on' : ''}">${l}</button>`).join('')}</span>` : ''}
     <button class="btn" data-a="dash" title="Open the same view in the full dashboard">Open dashboard ↗</button>${canFull ? `<button class="btn" data-a="full">${hostCtx.displayMode === 'fullscreen' ? 'Exit full screen' : 'Full screen'}</button>` : ''}</div></div>`;
 }

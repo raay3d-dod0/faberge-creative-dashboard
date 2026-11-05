@@ -1,0 +1,21 @@
+# Hourly refresh of the stored data on the live site. This is the only regular caller of the four APIs:
+# the dashboard and every MCP chat read the stored copy. Vercel's free plan only allows daily schedules,
+# so GitHub runs the clock and the Vercel function does the work.
+name: Refresh stored data
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch: {}
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ask the live site to read the APIs and save the result
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o out.json -w '%{http_code}' --max-time 300 -H "Authorization: Bearer $CRON_SECRET" https://faberge-creative-dashboard.vercel.app/api/cron/refresh)
+          cat out.json; echo
+          # 503 = a source did not answer and the last good data was kept: not a failure of the job.
+          if [ "$code" != "200" ] && [ "$code" != "503" ]; then echo "Refresh failed with HTTP $code"; exit 1; fi

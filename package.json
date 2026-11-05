@@ -14,5 +14,8 @@
     "verify:deep": "node scripts/verify-deep.js",
     "mcp": "node mcp/stdio.js",
     "mcp:check": "node scripts/mcp-check.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.8.2"
   }
 }

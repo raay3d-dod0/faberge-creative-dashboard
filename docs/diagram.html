@@ -26,7 +26,7 @@ h1{font-weight:800;font-size:32px;letter-spacing:-.02em;margin:0}
 .note{font-size:13px;color:var(--ink3);line-height:1.4;display:block}
 </style></head><body><div class="w">
 <h1>Fabergé live creative dashboard · how it works</h1>
-<p class="sub">Read live from four APIs → one snapshot per refresh (every 10 min) → the same numbers for the browser and for Claude, for any period against any other.</p>
+<p class="sub">Read from four APIs once an hour → saved (private Vercel Blob, or a local file) → the browser, Claude and ChatGPT all read the saved copy, for any period against any other.</p>
 <div class="badge">● Sandbox data</div>
 
 <div class="col c1"><div class="ct">1 · Where the data comes from</div>
@@ -34,7 +34,7 @@ h1{font-weight:800;font-size:32px;letter-spacing:-.02em;margin:0}
 <div class="box g"><b>Google Ads API (GAQL)</b><span>Search, Shopping, YouTube, Demand Gen ads; Performance Max asset groups; conversions by category; assets; products; locations</span></div>
 <div class="box t"><b>Triple Whale (SQL)</b><span>Orders, revenue, sessions, add to carts, checkouts, leads per ad per day, under any of its attribution models and windows</span></div>
 <div class="box a"><b>GA4 Data API</b><span>Sessions, add to carts, checkouts, purchases by Google creative ID and by UTM ad content</span></div>
-<span class="note">Keys stay on the server (.env or host settings) and are never sent to the browser or to Claude. Nothing is hard-coded about dates, ads or campaigns, so a new week appears on the next refresh.</span>
+<span class="note">Keys stay on the server (.env or host settings) and are never sent to the browser or to Claude. Nothing is hard-coded about dates, ads or campaigns, so a new week appears on the next hourly refresh. Only that refresh calls the APIs; a run with a source missing is not saved.</span>
 </div>
 <div class="arrow" style="left:398px">→</div>
 

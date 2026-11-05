@@ -34,7 +34,7 @@ Layout: a rounded app frame with an icon rail on the left and a pill menu on top
 | Pick any period, from one week to all data, and compare with another period | **Date** pill (last week, any single week, last 2/4/8 weeks, all data, custom dates) and **Compare** pill (previous 4 weeks as a weekly average, previous period, custom, none). The Overview chart draws the period against the comparison (dashed). Sums are compared per week when periods differ in length. |
 | Filter and compare by channel, campaign and funnel stage | Channel chips (Meta, Performance Max, Demand Gen, Shopping, YouTube, Search), stage chips (Awareness / Consideration / Conversion), campaign, market, format, status, search by name or ID. Group the table by campaign, channel, stage, market or format. |
 | Spend, impressions, clicks, CTR, add to carts, purchases, revenue, Triple Whale ROAS — and say when data is missing | All columns, plus reach, frequency, CPM, CPC, landing page views, sessions, checkouts, cost per purchase, appointments and enquiries. Missing numbers show **n/a** with the reason on hover (for example "Google Ads does not report reach per ad"). |
-| Show the new week on Thursday without code changes | Dates, weeks, campaigns and ads are all read from the APIs. The server re-reads them every 10 minutes; the open page picks up new data within a minute. |
+| Show the new week on Thursday without code changes | Dates, weeks, campaigns and ads are all read from the APIs. A scheduled refresh re-reads them every hour and saves the result; the open page picks up new data within a minute. |
 | Their weekly report | **Weekly report** tab: exact dates and time zone, summary, by platform / stage / market / campaign, per-creative table, fatigue watch, suggested next steps, attribution check, limitations. Print to PDF or download CSV. |
 | Which creatives work, at which stage, where people drop off | **Funnel** tab (impression → click → session → add to cart → checkout → purchase, by channel, stage and format) and stage-aware rankings in the report. |
 | Triple Whale vs Meta and Google | **Attribution** tab. Choose any Triple Whale model and window. Cross-channel block: the same orders under First Click, Linear, Triple Attribution, Last Click and Total Impact side by side, credit-shift bars per model, and an opener / closer / balanced role per channel; says plainly when the models agree (single-touch orders) or the sample is too small. |
@@ -53,7 +53,9 @@ Ten read-only tools: `get_data_status`, `get_performance_summary`, `list_creativ
 
 ## Host it on Vercel
 
-The repo deploys to Vercel as it is: `api/index.js` sends every path through the same handler as the local server, and the data refreshes itself when it is older than 10 minutes, so no cron job is needed.
+The repo deploys to Vercel as it is: `api/index.js` sends every path through the same handler as the local server.
+
+**How the data is stored.** The four APIs are read in one place on a schedule, and the result is saved; every page, Vercel instance and MCP chat reads the saved copy instead of calling the APIs, so the sandbox's rate limits ("too many calls from this ad-account") are not hit by normal use. On Vercel the copy lives in a private Vercel Blob store and an hourly GitHub Actions job (`.github/workflows/refresh-data.yml`) calls `/api/cron/refresh` with `CRON_SECRET` (Vercel's free plan only allows daily schedules). Locally it is a file in `.cache/` (never committed), refreshed hourly by `npm start`, and shared with every local MCP server. A refresh is saved only if Meta, Google Ads and Triple Whale all answered; otherwise the last complete copy stays in use and the next run tries again. API calls that are told to slow down wait and retry. Lookups made on request (Meta reach for a custom period, another Triple Whale model, breakdowns) are fetched once and saved with the copy; the common ones are fetched at each refresh.
 
 1. On vercel.com, **Add New → Project** and import this GitHub repository. Framework preset **Other**; leave the build and output settings empty.
 2. Add the environment variables (Settings → Environment Variables), then deploy:
@@ -62,6 +64,8 @@ The repo deploys to Vercel as it is: `api/index.js` sends every path through the
 |---|---|---|
 | `META_TOKEN`, `GOOGLE_TOKEN`, `GOOGLE_DEV_TOKEN`, `TW_KEY` | yes | the sandbox keys from the brief |
 | `MCP_TOKEN` | for hosted MCP | a long random string (`openssl rand -hex 24`); protects `/mcp` |
+| `CRON_SECRET` | for the hourly refresh | a long random string; also add it as a GitHub Actions secret of the same name |
+| Blob store | for stored data | Storage → Create → Blob → **Private**, connected to the project (adds `BLOB_STORE_ID`) |
 | `META_ACCOUNT`, `GOOGLE_CUSTOMER`, `GOOGLE_MANAGER`, `TW_SHOP`, `GA4_PROPERTY` | no | default to the sandbox IDs in `.env.example` |
 | `ALLOWED_HOSTS`, `SETTINGS_TOKEN`, `AI_*` | no | only to allow Settings changes or the AI summary on the hosted site |
 

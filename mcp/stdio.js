@@ -20,5 +20,5 @@ process.stdin.on('data', (chunk) => {
   }
 });
 process.stdin.on('end', () => process.exit(0));
-refresh(); // start reading the APIs now so the first question is fast
+refresh(); // load the stored data now (no API calls unless nothing is stored yet) so the first question is fast
 console.error('[mcp] Fabergé creative dashboard MCP server ready on stdio (Sandbox data)');

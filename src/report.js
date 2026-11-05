@@ -4,9 +4,17 @@ import { tripleWhale } from './sources/triplewhale.js';
 import { google } from './sources/google.js';
 import { twToMap, DEFAULT_MODEL } from './store.js';
 import { addDays, daysBetween, completeWeeks } from './dates.js';
+import { saveExtrasSoon } from './persist.js';
 
-const reachCache = new Map();
-const twPending = new Map();
+/** Lookups that only happen on request are kept with the snapshot (snap.extras) and saved, so each is fetched from the API once per refresh. */
+const inflight = new Map();
+function cached(snap, key, fetcher) {
+  if (!snap.extras) snap.extras = new Map();
+  if (snap.extras.has(key)) return Promise.resolve(snap.extras.get(key));
+  const k = `${snap.builtAt}|${key}`;
+  if (!inflight.has(k)) inflight.set(k, fetcher().then((v) => { snap.extras.set(key, v); saveExtrasSoon(snap); return v; }).finally(() => inflight.delete(k)));
+  return inflight.get(k);
+}
 
 export function sumRange(byDate, start, end) {
   const out = {};
@@ -22,22 +30,14 @@ export async function twMap(snap, model = DEFAULT_MODEL.model, window = DEFAULT_
   const k = `${model}|${window}`;
   if (snap.tw.has(k)) return snap.tw.get(k);
   if (!snap.twModels.some((m) => m.model === model && m.window === window)) throw new Error(`Unknown Triple Whale model/window: ${k}`);
-  if (!twPending.has(k)) {
-    twPending.set(k, tripleWhale.daily(addDays(snap.dataThrough, -400), snap.dataThrough, model, window)
-      .then((rows) => { const m = twToMap(rows, snap.creatives).map; snap.tw.set(k, m); return m; })
-      .finally(() => twPending.delete(k)));
-  }
-  return twPending.get(k);
+  const m = await cached(snap, `tw|${k}`, () => tripleWhale.daily(addDays(snap.dataThrough, -400), snap.dataThrough, model, window).then((rows) => twToMap(rows, snap.creatives).map));
+  snap.tw.set(k, m);
+  return m;
 }
 
 /** Meta reach + frequency for the exact period (not additive across days). */
 export async function metaReach(snap, start, end) {
-  const k = `${snap.builtAt}|${start}|${end}`;
-  if (!reachCache.has(k)) {
-    reachCache.set(k, meta.periodReach(start, end).then((rows) => Object.fromEntries(rows.map((r) => [`meta:${r.ad_id}`, { reach: Number(r.reach) || 0, frequency: Number(r.frequency) || 0 }]))).catch((e) => { reachCache.delete(k); throw e; }));
-    if (reachCache.size > 200) reachCache.delete(reachCache.keys().next().value);
-  }
-  return reachCache.get(k);
+  return cached(snap, `reach|${start}|${end}`, () => meta.periodReach(start, end).then((rows) => Object.fromEntries(rows.map((r) => [`meta:${r.ad_id}`, { reach: Number(r.reach) || 0, frequency: Number(r.frequency) || 0 }]))));
 }
 
 function clampRange(snap, start, end) {
@@ -84,23 +84,14 @@ export async function weekly(snap, model, window) {
   return { weeks, series };
 }
 
-const weeklyReachCache = new Map();
 async function metaReachWeekly(snap, start, end) {
-  const k = `${snap.builtAt}|${start}|${end}`;
-  if (!weeklyReachCache.has(k)) {
-    weeklyReachCache.clear();
-    weeklyReachCache.set(k, meta.weeklyReach(start, end).catch((e) => { weeklyReachCache.delete(k); throw e; }));
-  }
-  return weeklyReachCache.get(k);
+  return cached(snap, `wreach|${start}|${end}`, () => meta.weeklyReach(start, end));
 }
 
 /** Breakdowns that only exist for a period: Meta placements and countries, Google products and locations. */
-const bdCache = new Map();
 export async function breakdowns(snap, start, end) {
   const r = clampRange(snap, start, end);
-  const k = `${snap.builtAt}|${r.start}|${r.end}`;
-  if (bdCache.has(k)) return bdCache.get(k);
-  const job = (async () => {
+  return cached(snap, `bd|${r.start}|${r.end}`, async () => {
     const [placements, countries, products, geo] = await Promise.all([
       meta.breakdown(r.start, r.end, 'publisher_platform,platform_position').catch(() => null),
       meta.breakdown(r.start, r.end, 'country').catch(() => null),
@@ -116,11 +107,7 @@ export async function breakdowns(snap, start, end) {
       googleProducts: products && products.map((x) => ({ campaignId: x.campaign.id, id: x.segments.productItemId, title: x.segments.productTitle, spend: n(x.metrics.costMicros) / 1e6, impressions: n(x.metrics.impressions), clicks: n(x.metrics.clicks), conversions: n(x.metrics.allConversions), value: n(x.metrics.allConversionsValue) })),
       googleGeo: geo && geo.map((x) => ({ campaignId: x.campaign.id, countryId: x.geographicView.countryCriterionId, locationType: x.geographicView.locationType, spend: n(x.metrics.costMicros) / 1e6, impressions: n(x.metrics.impressions), clicks: n(x.metrics.clicks) })),
     };
-  })();
-  bdCache.set(k, job);
-  if (bdCache.size > 50) bdCache.delete(bdCache.keys().next().value);
-  job.catch(() => bdCache.delete(k));
-  return job;
+  });
 }
 
 /** Day-by-day totals for a set of creatives (for the main chart), per source. */
@@ -162,4 +149,33 @@ export async function attributionModels(snap, start, end, window = DEFAULT_MODEL
     if (Object.keys(row).length) out[key] = row;
   }
   return { range: r, window, models, rows: out };
+}
+
+/**
+ * At each refresh, fetch the lookups the screens and the MCP tools ask for on every visit, so normal use reads only
+ * stored data: Meta reach for the standard periods and their comparisons, weekly reach, the latest week's breakdowns,
+ * and the five Triple Whale attribution models. Failures are logged and left to be fetched on request.
+ */
+export async function precompute(snap) {
+  const W = snap.weeks; if (!W.length) return { done: 0, failed: 0 };
+  const last = W[W.length - 1]; const nW = (n) => ({ start: W[Math.max(0, W.length - n)].start, end: last.end });
+  const ranges = new Map();
+  const addRange = (p) => { const c = clampRange(snap, p.start, p.end); ranges.set(`${c.start}|${c.end}`, c); };
+  for (const p of [{ start: last.start, end: last.end }, nW(2), nW(4), nW(8), { start: snap.dataStart, end: snap.dataThrough }]) {
+    addRange(p);
+    const len = daysBetween(p.start, p.end);
+    for (const c of [{ start: addDays(p.start, -28), end: addDays(p.start, -1) }, { start: addDays(p.start, -len), end: addDays(p.start, -1) }]) {
+      if (c.start < snap.dataStart) c.start = snap.dataStart;
+      if (c.end >= snap.dataStart && c.start <= c.end) addRange(c);
+    }
+  }
+  const jobs = [
+    ...[...ranges.values()].map((r) => () => metaReach(snap, r.start, r.end)),
+    () => metaReachWeekly(snap, W[0].start, last.end),
+    () => breakdowns(snap, last.start, last.end),
+    ...ATTR_MODELS.filter((m) => snap.twModels.some((x) => x.model === m && x.window === DEFAULT_MODEL.window)).map((m) => () => twMap(snap, m, DEFAULT_MODEL.window)),
+  ];
+  let done = 0; let failed = 0; let i = 0;
+  await Promise.all(Array.from({ length: 3 }, async () => { while (i < jobs.length) { const j = jobs[i++]; try { await j(); done++; } catch (e) { failed++; console.warn('[precompute]', e.message); } } }));
+  return { done, failed };
 }

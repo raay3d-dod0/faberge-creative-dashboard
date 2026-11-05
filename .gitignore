@@ -6,3 +6,4 @@ handover/
 .DS_Store
 .claude/
 .vercel
+.cache/

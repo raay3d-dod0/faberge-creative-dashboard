@@ -234,7 +234,9 @@ function greeting() {
 function head(title, sub, noCtl = false) {
   const { cur } = resolve(); const wl = { '1_day': '1-day', '7_days': '7-day', '14_days': '14-day', '28_days': '28-day', lifetime: 'lifetime' };
   const n = nFilters();
-  return `<div class="greet"><div><h1>${title || `${greeting()}, Fabergé`}</h1><p>${sub || `${esc(periodName())} · ${esc(range(cur.start, cur.end))} · compared with the ${esc(cmpShort())} · ${esc(S.info.timezone)} · data through ${esc(dLong(S.info.dataThrough))}`}</p></div>
+  const SRC = { 'meta.ads': 'Meta ads', 'meta.insights': 'Meta numbers', 'google.ads': 'Google ads', 'google.adDaily': 'Google ad numbers', 'google.assetGroups': 'Performance Max asset groups', 'google.assetGroupDaily': 'Performance Max numbers', 'tw.daily': 'Triple Whale' };
+  const warn = S.info.incomplete?.length ? `<div class="banner warnb">${I.info}<div><b>Some numbers are missing.</b> ${esc(S.info.incomplete.map((k) => SRC[k] || k).join(', '))} did not answer on the last refresh (usually the API asking us to slow down), so those figures show as zero. The tool retries every minute; use ↻ to try now.</div></div>` : '';
+  return `${warn}<div class="greet"><div><h1>${title || `${greeting()}, Fabergé`}</h1><p>${sub || `${esc(periodName())} · ${esc(range(cur.start, cur.end))} · compared with the ${esc(cmpShort())} · ${esc(S.info.timezone)} · data through ${esc(dLong(S.info.dataThrough))}`}</p></div>
     ${noCtl ? '' : `<div class="ctl">
       <label class="search">${I.search}<input id="q" placeholder="Search creatives by name, ID or campaign" autocomplete="off" value="${esc(S.q)}">${S.q ? '<button class="x" data-clear="q" title="Clear search">✕</button>' : '<kbd>/</kbd>'}</label>
       <span class="pill" data-pop="date">${I.cal}${dNum(cur.start)} – ${dNum(cur.end)}${I.down}${pop === 'date' ? popDate() : ''}</span>

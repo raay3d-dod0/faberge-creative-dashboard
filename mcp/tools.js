@@ -125,6 +125,7 @@ function periodBlock(X) {
     attribution: { triple_whale_model: X.model, window: X.window, site_numbers_from: SOURCES[X.source].label },
     filters: Object.fromEntries(Object.entries({ channels: X.a.channels, stages: X.a.stages, formats: X.a.formats, markets: X.a.markets, search: X.a.search, status: X.a.status }).filter(([, v]) => v != null && (!Array.isArray(v) || v.length))),
     ...(P.notes.length ? { period_notes: P.notes } : {}),
+    ...(X.snap.incomplete?.length ? { warning: `Incomplete data: ${X.snap.incomplete.join(', ')} did not answer on the last refresh (rate limit), so their figures read as zero. Tell the user and do not draw conclusions from them; the server retries every minute.` } : {}),
   };
 }
 const ptot = (X, pred = () => true) => (X.cmp ? X.tot(X.cmpList.filter(pred), 'compare') : null);
@@ -211,7 +212,7 @@ export const TOOLS = [
       const snap = await ensureFresh(); if (!snap) throw new Error('Data is not loaded yet.');
       const s = snap.sources;
       return {
-        label: LABEL, built_at: snap.builtAt, data_start: snap.dataStart, data_through: snap.dataThrough, timezone: snap.timezone, currency: snap.currency,
+        label: LABEL, built_at: snap.builtAt, incomplete: snap.incomplete || null, data_start: snap.dataStart, data_through: snap.dataThrough, timezone: snap.timezone, currency: snap.currency,
         latest_complete_week: snap.weeks.at(-1) || null, complete_weeks: snap.weeks.length, weeks: snap.weeks,
         creatives: snap.creatives.size, channels: snap.channels, stages: snap.stages,
         sources: {
