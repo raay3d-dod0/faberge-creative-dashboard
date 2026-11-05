@@ -39,6 +39,18 @@ Layout: a rounded app frame with an icon rail on the left and a pill menu on top
 | Which creatives work, at which stage, where people drop off | **Funnel** tab (impression → click → session → add to cart → checkout → purchase, by channel, stage and format) and stage-aware rankings in the report. |
 | Triple Whale vs Meta and Google | **Attribution** tab. Choose any Triple Whale model and window. Cross-channel block: the same orders under First Click, Linear, Triple Attribution, Last Click and Total Impact side by side, credit-shift bars per model, and an opener / closer / balanced role per channel; says plainly when the models agree (single-touch orders) or the sample is too small. |
 
+## Ask Claude about the data (MCP)
+
+The repo includes a local MCP server, so Claude can answer questions such as "which conversion creative should we cut this week?" from the same numbers as the dashboard. It runs on your machine over stdio, uses the keys in `.env`, needs no hosting and has no dependencies. The dashboard does not have to be running.
+
+**Claude Code:** open this folder; `.mcp.json` already registers the server (approve it when asked). **Claude Desktop:** add this to `claude_desktop_config.json`, with your own path:
+
+```json
+{ "mcpServers": { "faberge-dashboard": { "command": "node", "args": ["/full/path/to/faberge-creative-dashboard/mcp/stdio.js"] } } }
+```
+
+Nine read-only tools: `get_data_status`, `get_performance_summary`, `list_creatives`, `get_creative`, `get_funnel`, `get_stage_winners`, `get_group_performance`, `compare_attribution_models`, `get_weekly_report`. Each takes the same period, comparison, site source, attribution model and filters as the dashboard, and every answer carries the Sandbox data label. They call the same code as the screens (`src/report.js`, `public/js/metrics.js`, `public/js/insights.js`), so Claude and the dashboard cannot disagree. `npm run mcp:check` starts the server, speaks MCP to it, calls every tool and compares the answers with the dashboard (35 checks). The tools are separate from the transport (`mcp/tools.js`), so the same tools can be served over HTTP when the dashboard is hosted.
+
 ## How the numbers are built
 
 * **Meta Marketing API**: ads with their creatives (all statuses, including archived and deleted), daily ad insights with actions, custom conversions (appointments, enquiries). Reach and frequency are asked from Meta for the exact period, because they can't be added up across days or ads.
@@ -58,5 +70,6 @@ src/classify.js  channel, funnel stage (with the reason), format, market, produc
 src/report.js  numbers for any period, weekly series, breakdowns
 src/app.js     JSON API + static files     src/server.js  local server     api/index.js  Vercel entry
 public/        the dashboard (plain HTML, CSS and JavaScript modules; no build step)
-scripts/verify.js  checks the dashboard against the APIs
+scripts/verify.js · verify-deep.js  check the dashboard against the APIs
+mcp/tools.js   the MCP tools     mcp/stdio.js  local MCP server     scripts/mcp-check.js  checks it
 ```

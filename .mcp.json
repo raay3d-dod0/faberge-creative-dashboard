@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "faberge-dashboard": {
+      "command": "node",
+      "args": ["mcp/stdio.js"]
+    }
+  }
+}
