@@ -6,6 +6,9 @@ import { config, missingKeys } from './config.js';
 import { buildSnapshot, DEFAULT_MODEL } from './store.js';
 import { periodNumbers, weekly, breakdowns, dailyTotals } from './report.js';
 import { settingsView, saveConnection, testConnection, saveAi, summary as aiSummary, ai } from './settings.js';
+import crypto from 'node:crypto';
+const sameToken = (a, b) => { const x = Buffer.from(String(a || '')); const y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+const allowedHosts = () => new Set(['localhost', '127.0.0.1', '[::1]', ...(process.env.ALLOWED_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)]);
 
 let snap = null;
 let building = null;
@@ -89,8 +92,9 @@ export async function handler(req, res) {
         if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
         if (!/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'Send JSON' });
         const origin = req.headers.origin || (req.headers.referer ? new URL(req.headers.referer).origin : null);
-        if (!origin || new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Settings can only be changed from the dashboard page.' });
-        if (process.env.SETTINGS_TOKEN && req.headers['x-settings-token'] !== process.env.SETTINGS_TOKEN) return send(res, 401, { error: 'Settings token required.' });
+        const hostName = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
+        if (!origin || new URL(origin).host !== req.headers.host || !allowedHosts().has(hostName)) return send(res, 403, { error: 'Settings can only be changed from the dashboard page on an allowed host (localhost, or ALLOWED_HOSTS).' });
+        if (process.env.SETTINGS_TOKEN && !sameToken(req.headers['x-settings-token'], process.env.SETTINGS_TOKEN)) return send(res, 401, { error: 'Settings token required.' });
         const body = await readJson(req);
         try {
           if (u.pathname === '/api/settings/test') return send(res, 200, await testConnection(body.key, String(body.value || '').trim()));

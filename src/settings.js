@@ -100,7 +100,7 @@ export function checkBaseUrl(provider, baseUrl) {
   let u; try { u = new URL(baseUrl); } catch { throw new Error('Base URL is not a valid URL.'); }
   const h = u.hostname.toLowerCase();
   if (provider === 'azure') { if (u.protocol !== 'https:' || !/\.openai\.azure\.com$/.test(h)) throw new Error('Azure base URL must be https://<resource>.openai.azure.com'); }
-  else if (provider === 'ollama') { if (!['localhost', '127.0.0.1', '[::1]', '::1'].includes(h)) throw new Error('Ollama base URL must point at localhost.'); }
+  else if (provider === 'ollama') { if (u.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]', '::1'].includes(h) || (u.port || '80') !== '11434') throw new Error('Ollama base URL must be http://localhost:11434'); return 'http://localhost:11434'; }
   else { const official = new URL(p.url).hostname; if (u.protocol !== 'https:' || h !== official) throw new Error(`${p.label} is only called at ${p.url}.`); }
   return `${u.origin}${u.pathname.replace(/\/$/, '')}`;
 }
