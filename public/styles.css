@@ -489,3 +489,14 @@ body { letter-spacing: -.01em; }
 .rtoc a:hover { background: rgba(120,120,128,.12); color: var(--ink); }
 @media (max-width: 1100px) { .doc { grid-template-columns: 1fr; } .rtoc { display: none; } .rdoc { padding: 24px; } .kpis { grid-template-columns: repeat(3, 1fr); } }
 @media print { .doc { display: block; } .rtoc, .ractions { display: none !important; } .rdoc { box-shadow: none; padding: 0; } .rsec { break-inside: avoid; } .kpis { grid-template-columns: repeat(6, 1fr); } }
+/* report: fixed reading width, centred */
+.doc { max-width: 1180px; margin: 0 auto; grid-template-columns: minmax(0, 960px) 180px; justify-content: center; }
+.rdoc { padding: 36px 44px 52px; }
+.rhead h1 { font-size: 30px; }
+.prose, .prose-list, .todo { max-width: none; }
+.kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.kpi b { font-size: 20px; }
+.rdoc .ft td.conv { width: 36%; } .rdoc .ft td.conv .rb { max-width: 260px; }
+.rtoc { padding-top: 70px; }
+.rtoc a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1240px) { .doc { grid-template-columns: minmax(0, 1fr); } .rtoc { display: none; } }

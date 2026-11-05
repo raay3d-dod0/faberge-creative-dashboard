@@ -586,7 +586,7 @@ function renderReport() {
   $('#app').innerHTML = `${head('Weekly creative report', `${dLong(cur.start)} – ${dLong(cur.end)}${cmp ? ` · compared with ${dLong(cmp.start)} – ${dLong(cmp.end)}${r !== 1 ? ' (totals per week)' : ''}` : ''} · ${esc(i.timezone)}`)}
     <div class="doc"><article class="rdoc">
       <header class="rhead"><div class="eyebrow"><span class="sandbox">Sandbox data</span> Weekly paid creative performance · Fabergé UK · fixed rules, no AI</div>
-        <h1>Week of ${dLong(cur.start).replace(/^\w+, /, '')}</h1>
+        <h1>${days(cur.start, cur.end) === 7 ? `Week of ${dLong(cur.start).replace(/^\w+, /, '')}` : esc(range(cur.start, cur.end))}</h1>
         <p class="prose lead">Covers <b>${dLong(cur.start)}</b> to <b>${dLong(cur.end)}</b> in ${esc(i.timezone)}${cmp ? `, compared with the ${cmpShort()} (<b>${dLong(cmp.start)}</b> to <b>${dLong(cmp.end)}</b>${r !== 1 ? ', totals per week' : ''})` : ''}. Sales and site numbers from ${SOURCES[S.source].label}; attribution Triple Whale <b>${esc(S.model)}</b>, <b>${esc(S.window.replace('_', ' '))}</b> window.</p>
         <div class="ractions"><button class="btn sm" data-export="csv">${I.export} Export CSV</button><button class="btn sm lime" data-export="print">Print / PDF</button></div></header>
       ${sec('01', 'glance', 'At a glance', `<div class="kpis">${kpi('spend')}${kpi('impressions')}${kpi('ctr')}${kpi('atc')}${kpi('revenue', 'Revenue (TW)')}${kpi('twRoas')}</div>`)}
