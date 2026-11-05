@@ -259,7 +259,7 @@ function alertsPop(items) {
 
 // ================================================================ overview
 const STAT = [['impressions', I.eye], ['clicks', I.click], ['ctr', I.pct], ['atc', I.cart]];
-const CHART_TABS = ['spend', 'impressions', 'clicks', 'atc', 'revenue'];
+const CHART_TABS = ['spend', 'impressions', 'clicks', 'ctr', 'atc', 'revenue'];
 function renderOverview() {
   const list = filtered(); const t = tot(list); const pt = tot(list, 'compare');
   const items = list.map((c) => ({ c, v: vals(c), pv: S.nums.compare ? vals(c, 'compare') : null }));
@@ -273,11 +273,11 @@ function renderOverview() {
   let worst = -1; for (let j = 2; j < fs.length; j++) if (rate(fs, j) != null && (worst < 0 || rate(fs, j) < rate(fs, worst))) worst = j;
   const maxL = Math.log10(Math.max(fs[0].v, 10));
   const att = attention(items);
-  const stat = ([k, ic], i) => `<div class="stat ${i === 0 ? 'hero' : ''} ${S.chart === k ? 'sel-a' : ''}" data-chart="${k}"><div class="l"><span data-tip="${esc(METRIC[k].def)}">${METRIC[k].label}</span><span class="ico">${ic}</span></div><div class="v">${isNA(t[k]) ? `<span class="na" data-tip="${esc(t[k].na)}">No data</span>` : fmtM(k, t[k])}</div><div class="f">${isNA(t[k]) ? '' : dl(k, t[k], pt?.[k])}<span>${S.nums.compare ? (S.cmp === 'prev4' ? 'vs prev. 4 wk' : 'vs prev. period') : 'this period'}</span></div></div>`;
+  const stat = ([k, ic]) => `<div class="stat ${S.chart === k ? 'hero' : ''}" data-chart="${k}" data-tip="Show ${METRIC[k].label} by week"><div class="l"><span data-tip="${esc(METRIC[k].def)}">${METRIC[k].label}</span><span class="ico">${ic}</span></div><div class="v">${isNA(t[k]) ? `<span class="na" data-tip="${esc(t[k].na)}">No data</span>` : fmtM(k, t[k])}</div><div class="f">${isNA(t[k]) ? '' : dl(k, t[k], pt?.[k])}<span>${S.nums.compare ? (S.cmp === 'prev4' ? 'vs prev. 4 wk' : 'vs prev. period') : 'this period'}</span></div></div>`;
   const k = S.chart; const wk = S.weekly?.series || {};
   const weekVals = S.info.weeks.map((w) => { let a = { spend: 0, impressions: 0, clicks: 0, atc: 0, twRevenue: 0 }; for (const c of list) { const p = (wk[c.key] || []).find((x) => x.w === w.start); if (p) for (const key of Object.keys(a)) a[key] += p[key] || 0; } return { w, a }; });
   const wv = (a) => ({ spend: a.spend, impressions: a.impressions, clicks: a.clicks, ctr: a.impressions ? a.clicks / a.impressions : null, atc: a.atc, revenue: a.twRevenue, purchases: null, twRoas: a.spend ? a.twRevenue / a.spend : null })[k];
-  const chartKey = CHART_TABS.includes(k) ? k : (k === 'ctr' || k === 'twRoas') ? k : 'spend';
+  const chartKey = CHART_TABS.includes(k) || k === 'twRoas' ? k : 'spend';
   $('#app').innerHTML = `${head()}
     <section class="card"><div class="spendcard"><div><div class="ch"><h3>Total spend</h3><span class="right"><span class="sel" style="cursor:default">£ GBP</span></span></div>
         <div class="big">${fmtM('spend', t.spend)}</div><div>${dl('spend', t.spend, pt?.spend) || ''}<span class="muted small">${S.nums.compare ? ` vs ${esc(cmpShort())}` : ''}</span></div><div class="muted small" style="margin-top:4px">${list.length} creatives ran · ${live} active now · ${esc(range(S.start, S.end))}</div>
