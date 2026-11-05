@@ -500,3 +500,42 @@ body { letter-spacing: -.01em; }
 .rtoc { padding-top: 70px; }
 .rtoc a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1240px) { .doc { grid-template-columns: minmax(0, 1fr); } .rtoc { display: none; } }
+
+/* ---------- print: the report as a document ---------- */
+@media print {
+  @page { size: A4; margin: 12mm 12mm 14mm; }
+  html, body { background: #fff !important; padding: 0 !important; margin: 0 !important; font-size: 11.5px; }
+  .frame { display: block !important; background: #fff !important; border-radius: 0; padding: 0; min-height: 0; box-shadow: none; }
+  .top, .rail, .nav, .greet, .rtoc, .ractions, .panel, .scrim, .tip, .pop, .chips { display: none !important; }
+  .main { padding: 0 !important; max-width: none !important; background: #fff !important; }
+  .doc { display: block !important; max-width: none !important; }
+  .rdoc { box-shadow: none !important; padding: 0 !important; border-radius: 0; }
+  .rhead { padding-bottom: 14px; margin-bottom: 0; } .rhead h1 { font-size: 26px; margin: 6px 0; }
+  .rsec { padding: 18px 0 4px; break-inside: auto; page-break-inside: auto; scroll-margin: 0; }
+  .rsec h2 { font-size: 17px; margin: 4px 0 8px; break-after: avoid; page-break-after: avoid; }
+  .rsec h3 { break-after: avoid; page-break-after: avoid; font-size: 12.5px; margin: 14px 0 6px; }
+  .eyebrow { font-size: 9.5px; }
+  .prose { font-size: 11.5px; line-height: 1.5; margin: 0 0 8px; } .prose.small { font-size: 10px; }
+  .prose-list { font-size: 11px; }
+  .kpis { break-inside: avoid; page-break-inside: avoid; } .kpi { padding: 8px 10px; } .kpi b { font-size: 15px; } .kpi span { font-size: 9.5px; }
+  .todo { break-inside: avoid; page-break-inside: avoid; padding: 10px 12px; } .todo ol { font-size: 11px; }
+  .tw { overflow: visible !important; border: 1px solid #cbd5e1; border-radius: 4px; margin: 6px 0 10px; }
+  table.t, table.ft, table.kv { font-size: 9.5px !important; width: 100% !important; }
+  .t th, .t td { padding: 4px 6px !important; white-space: normal !important; }
+  .t th { position: static !important; background: #eef2f7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .t tr, .ft tr { break-inside: avoid; page-break-inside: avoid; }
+  .t thead { display: table-header-group; }
+  .t td .sub .d, .t .d { font-size: 8.5px; height: 12px; padding: 0 3px; }
+  .t .cr { width: 22px; height: 22px; } .nm { min-width: 0; max-width: 260px; }
+  .t td.why { min-width: 0; max-width: 220px; font-size: 9px; }
+  .ft { font-size: 11px; } .ft td { padding: 7px 0; } .ft td.conv .rb { max-width: 160px; height: 4px; }
+  .heat td.low { background: #fdeae7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tag, .d, .sandbox { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rl { color: #1f3860; border-bottom: 0; text-decoration: none; }
+  .plogo { width: 11px; height: 11px; }
+  .rsec#recs { break-before: page; page-break-before: always; }
+  .eyebrow { break-after: avoid; page-break-after: avoid; }
+  .rsec > .eyebrow + h2 { break-before: avoid; }
+  .t.rt td:first-child, .t td.l:first-child { min-width: 150px; }
+  .t.rt td:first-child { max-width: 220px; }
+}
