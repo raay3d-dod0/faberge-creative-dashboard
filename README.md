@@ -22,7 +22,7 @@ Deploy: the same code runs as one Vercel function (`api/index.js`, `vercel.json`
 
 ## What a marketer can do
 
-Layout: a left menu (Overview, Creatives, Funnel, Breakdowns, Attribution, Weekly report, Data & definitions), one row of filter pills shared by every page, and a side panel for any creative. The Overview opens on metric tabs (spend, impressions, clicks, CTR, add to carts, purchases, revenue, TW ROAS) driving one chart, then channels, biggest changes, creatives that need attention, and the top creatives.
+Layout: a rounded app frame with an icon rail on the left and a pill menu on top (Overview, Creatives, Weekly report, Attribution, Data). Every page shares one control row: search by name or ID, date range (presets or any dates), comparison period, filters (channel, funnel stage, market, format, campaign, status) and the Triple Whale attribution model and window. The **Overview** shows total spend with a channel strip, four headline metrics, spend (or any metric) per week with the selected weeks in lime, the impression-to-purchase funnel, the top creatives as cards, and the creatives table. **Creatives** is the full table with tabs for campaigns, channels, funnel stages, markets and formats, column sets, grouping and CSV export. Click any creative for its insights panel: performance by week, the preview and copy, every metric, and the same creative as seen by the platform, Triple Whale and GA4. The bell lists creatives that need attention (fatigue, spend with no orders).
 
 
 | Need (from the brief) | Where |

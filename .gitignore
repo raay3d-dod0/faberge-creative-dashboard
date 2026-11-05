@@ -4,3 +4,4 @@ node_modules/
 cache/
 handover/
 .DS_Store
+.claude/
