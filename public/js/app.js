@@ -132,7 +132,7 @@ async function loadDaily(keys) {
   dailyCache.set(k, pr); return pr;
 }
 async function loadBreakdowns() { const { cur } = resolve(); if (S.bd && S.bd.range.start === cur.start && S.bd.range.end === cur.end) return S.bd; S.bd = await api(`/api/breakdowns?${new URLSearchParams({ start: cur.start, end: cur.end })}`); return S.bd; }
-async function reload() { writeHash(); try { await Promise.all([loadNumbers(), loadWeekly()]); S.pageNo = 0; render(); } catch (e) { $('#app').innerHTML = `<div class="error">Could not load numbers: ${esc(e.message)}</div>`; } }
+async function reload() { writeHash(); try { await Promise.all([loadNumbers(), loadWeekly()]); S.pageNo = 0; render(); } catch (e) { $('#app').innerHTML = `<div class="error">Could not load numbers: ${esc(e.message)} <a class="btn sm" data-resetview>Back to the last complete week</a></div>`; } }
 
 // ================================================================ helpers
 const clean = (d) => { const s = new Set(S[d]); s.delete('__pending__'); return s; };
@@ -236,7 +236,7 @@ function head(title, sub, noCtl = false) {
   const n = nFilters();
   const SRC = { 'meta.ads': 'Meta ads', 'meta.insights': 'Meta numbers', 'google.ads': 'Google ads', 'google.adDaily': 'Google ad numbers', 'google.assetGroups': 'Performance Max asset groups', 'google.assetGroupDaily': 'Performance Max numbers', 'tw.daily': 'Triple Whale' };
   const warn = S.info.incomplete?.length ? `<div class="banner warnb">${I.info}<div><b>Some numbers are missing.</b> ${esc(S.info.incomplete.map((k) => SRC[k] || k).join(', '))} did not answer on the last refresh (usually the API asking us to slow down), so those figures show as zero. The tool retries every minute; use ↻ to try now.</div></div>` : '';
-  return `${warn}<div class="greet"><div><h1>${title || `Hello, Fabergé`}</h1><p>${sub || `${esc(periodName())} · ${esc(range(cur.start, cur.end))} · compared with the ${esc(cmpShort())} · ${esc(S.info.timezone)} · data through ${esc(dLong(S.info.dataThrough))}`}</p></div>
+  return `${warn}<div class="greet"><div><h1>${title || `Hello, Fabergé`}</h1><p>${sub || `${esc(periodName())} · ${esc(range(cur.start, cur.end))} · ${S.cmp === 'none' ? 'no comparison' : `compared with the ${esc(cmpShort())}`} · ${esc(S.info.timezone)} · data through ${esc(dLong(S.info.dataThrough))}`}</p></div>
     ${noCtl ? '' : `<div class="ctl">
       <label class="search">${I.search}<input id="q" placeholder="Search creatives by name, ID or campaign" autocomplete="off" value="${esc(S.q)}">${S.q ? '<button class="x" data-clear="q" title="Clear search">✕</button>' : '<kbd>/</kbd>'}</label>
       <span class="pill" data-pop="date">${I.cal}${dNum(cur.start)} – ${dNum(cur.end)}${I.down}${pop === 'date' ? popDate() : ''}</span>
@@ -734,7 +734,7 @@ async function drawAttrModels(list) {
 /** Connect AI: how anyone (judges included) adds the read-only MCP server to ChatGPT, Claude, Claude Code, Codex or another MCP app. */
 let connectTab = 'chatgpt';
 function renderConnect() {
-  const url = `${location.origin}/mcp`; const pub = !!S.info.mcpPublic || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const url = `${window.__SNAPSHOT_LIVE || location.origin}/mcp`; const pub = !!S.info.mcpPublic || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const code = (txt, label = 'Copy') => `<div class="codebox"><pre>${esc(txt)}</pre><button class="btn sm" data-copy="${esc(txt)}">${label}</button></div>`;
   const TABS = [
     ['chatgpt', 'ChatGPT', `<ol class="steps"><li>Open <b>Settings → Apps &amp; Connectors → Advanced settings</b> and switch on <b>Developer mode</b> (needed for custom connectors).</li><li>Back in <b>Apps &amp; Connectors</b>, click <b>Create</b>.</li><li>Name it <b>Fabergé dashboard</b>, paste the link above as the <b>MCP server URL</b>, choose <b>No authentication</b>, tick that you trust it, and click <b>Create</b>. It should list 10 tools.</li><li>Start a new chat, turn the connector on from the <b>+</b> menu, and ask a question below.</li></ol>`],
@@ -916,6 +916,7 @@ document.addEventListener('click', async (e) => {
   if ((x = d('[data-setdim]'))) { const cur = clean(x.dataset.setdim); S[x.dataset.setdim] = cur.size === 1 && cur.has(x.dataset.val) ? new Set() : new Set([x.dataset.val]); S.pageNo = 0; writeHash(); render(); return; }
   if ((x = d('[data-focus-q]'))) { $('#q')?.focus(); return; }
   if ((x = d('[data-pop]'))) { const id = x.dataset.pop; pop = pop === id ? null : id; if (id === 'date') { pick = null; calMonth = null; } render(); return; }
+  if (d('[data-resetview]')) { S.period = 'latest'; S.cmp = 'prev4'; S.model = S.info.defaultModel.model; S.window = S.info.defaultModel.window; pop = null; reload(); return; }
   if ((x = d('[data-view]'))) { go(x.dataset.view); return; }
   if ((x = d('[data-level]'))) { S.level = x.dataset.level; S.pageNo = 0; if (S.level !== 'creatives' && S.sort.key === 'name') S.sort = { key: 'spend', dir: -1 }; writeHash(); render(); return; }
   if ((x = d('[data-chart]'))) { S.chart = x.dataset.chart; S.mix = []; writeHash(); render(); return; }
