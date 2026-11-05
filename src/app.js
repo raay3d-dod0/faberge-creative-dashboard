@@ -100,7 +100,7 @@ export async function handler(req, res) {
           if (u.pathname === '/api/settings/test') return send(res, 200, await testConnection(body.key, String(body.value || '').trim()));
           if (u.pathname === '/api/settings/connection') { const r = await saveConnection(body.key, String(body.value || '').trim()); refresh(); return send(res, 200, r); }
           if (u.pathname === '/api/settings/ai') return send(res, 200, await saveAi(body));
-          if (u.pathname === '/api/ai/summary') return send(res, 200, await aiSummary(body.facts || {}));
+          if (u.pathname === '/api/ai/summary') return send(res, 200, await aiSummary(body.facts || {}, String(body.kind || 'report').slice(0, 20)));
         } catch (e) { return send(res, 400, { error: String(e.message || e).replace(/sk-[A-Za-z0-9_-]{6,}/g, 'sk-***') }); }
       }
       if (u.pathname === '/api/breakdowns') return send(res, 200, await breakdowns(snap, q.start, q.end));
