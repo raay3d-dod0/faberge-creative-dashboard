@@ -232,7 +232,7 @@ function chips() {
   return out.length ? `<div class="chips">${out.join('')}<span class="chip clear" data-clear="all">Clear all</span></div>` : '';
 }
 function greeting() {
-  const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening'; // 18:00–4:59 is evening, so 2 am does not say morning
 }
 function head(title, sub, noCtl = false) {
   const { cur } = resolve(); const wl = { '1_day': '1-day', '7_days': '7-day', '14_days': '14-day', '28_days': '28-day', lifetime: 'lifetime' };
