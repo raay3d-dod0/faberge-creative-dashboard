@@ -189,7 +189,7 @@ const TITLES = { status: 'Data status', summary: 'Performance summary', creative
 function dashLink() {
   const p = new URLSearchParams(); const a = S.args || {}; const per = { latest: 'latest', last_2_weeks: 'w2', last_4_weeks: 'w4', last_8_weeks: 'w8', all: 'all', custom: 'custom' }[a.period || 'latest'];
   const view = { report: 'report', attribution: 'attribution', creatives: 'creatives', groups: 'creatives' }[VIEW_OF[S.tool]] || 'overview';
-  p.set('view', view); p.set('p', per); if (per === 'custom') { p.set('s', a.start); p.set('e', a.end); } p.set('c', a.compare || 'prev4');
+  p.set('view', view); p.set('p', per); if (per === 'custom') { p.set('s', a.start); p.set('e', a.end); } p.set('c', a.compare || 'prev4'); if (a.compare === 'custom') { p.set('cs', a.compare_start); p.set('ce', a.compare_end); }
   if (VIEW_OF[S.tool] === 'creative' && S.data?.creative?.key) p.set('open', S.data.creative.key);
   return `${DASHBOARD_URL}/#${p}`;
 }
@@ -230,8 +230,9 @@ const V = {
   creatives(d) {
     const sorts = [['spend', 'Spend'], ['ctr', 'CTR'], ['atc', 'Add to carts'], ['twRoas', 'TW ROAS'], ['cpm', 'CPM']];
     const n = (d.creatives || []).length; const by = LBL[d.sorted_by] || d.sorted_by;
-    const title = n < d.total_matching ? `${d.order === 'asc' ? 'Lowest' : 'Top'} ${n} creatives by ${by}` : `${d.total_matching} creatives by ${by}`;
-    return `${head(title)}<div class="card"><div class="ch"><div><h2>${n} of ${d.total_matching}${d.ranked_only ? ' ranked' : ''} creatives</h2><div class="cs">${d.ranked_only ? `${H(d.rule)} · ` : ''}names repeat, so the ID is shown · click a row for detail</div>${d.left_out ? `<div class="callout info" style="margin-top:6px">${H(d.left_out)}</div>` : ''}</div><div class="right"><span class="seg">${sorts.map(([k, l]) => `<button data-sort="${k}" class="${d.sorted_by === k ? 'on' : ''}">${l}</button>`).join('')}</span></div></div>
+    const cr = (k) => `creative${k === 1 ? '' : 's'}`;
+    const title = n < d.total_matching ? `${d.order === 'asc' ? 'Lowest' : 'Top'} ${n} ${cr(n)} by ${by}` : `${d.total_matching} ${cr(d.total_matching)} by ${by}`;
+    return `${head(title)}<div class="card"><div class="ch"><div><h2>${n} of ${d.total_matching}${d.ranked_only ? ' ranked' : ''} ${cr(d.total_matching)}</h2><div class="cs">${d.ranked_only ? `${H(d.rule)} · ` : ''}names repeat, so the ID is shown · click a row for detail</div>${d.left_out ? `<div class="callout info" style="margin-top:6px">${H(d.left_out)}</div>` : ''}</div><div class="right"><span class="seg">${sorts.map(([k, l]) => `<button data-sort="${k}" class="${d.sorted_by === k ? 'on' : ''}">${l}</button>`).join('')}</span></div></div>
     <div class="tw"><table><thead><tr><th class="l">Creative</th><th>Spend</th><th>CTR</th><th class="c-atc">Add to carts</th><th class="c-roas">TW ROAS</th></tr></thead><tbody>
     ${(d.creatives || []).map((c) => `<tr class="click" data-open="${H(c.id)}"><td class="l">${creativeRow(c, (c.flags || []).filter((f) => /^(Fatigue|No orders)/.test(f)).map((f) => ` <span class="tag ${/^Fatigue/.test(f) ? 'warn' : 'bad'}" title="${H(f)}">${H(f.split(':')[0])}</span>`).join(''), c.next_step)}</td>${['spend', 'ctr', 'atc', 'twRoas'].map((k) => `<td class="${{ atc: 'c-atc', twRoas: 'c-roas' }[k] || ''}">${mval(k, c.metrics[k])}${pill(k, c.metrics[k]?.change_pct)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="5" class="l">No creatives match.</td></tr>'}
     </tbody></table></div>${d.total_matching > (d.creatives || []).length ? `<div class="note">Showing ${d.creatives.length} of ${d.total_matching}. <a href="#" data-more>Show more</a></div>` : ''}</div>${foot()}`;
@@ -334,7 +335,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.open) return callTool('get_creative', { ...pickPeriod(base), id: t.dataset.open });
   if (t.dataset.tool) return callTool(t.dataset.tool, { ...pickPeriod(base), ...(t.dataset.args ? JSON.parse(t.dataset.args) : {}) });
 });
-function pickPeriod(a) { const o = {}; for (const k of ['period', 'start', 'end', 'compare', 'site_source', 'attribution_model', 'attribution_window']) if (a[k] != null) o[k] = a[k]; return o; }
+function pickPeriod(a) { const o = {}; for (const k of ['period', 'start', 'end', 'compare', 'compare_start', 'compare_end', 'site_source', 'attribution_model', 'attribution_window']) if (a[k] != null) o[k] = a[k]; return o; }
 function onResult(r) {
   if (r.isError) { S.data = { __error: r.content?.[0]?.text || 'The tool returned an error.' }; return render(); }
   let d = r.structuredContent; if (!d) { try { d = JSON.parse(r.content?.[0]?.text || '{}'); } catch { d = { __error: 'Unreadable result.' }; } }

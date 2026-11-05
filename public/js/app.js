@@ -79,13 +79,14 @@ function resolve() {
   let c = null;
   if (S.cmp === 'prev4') c = { start: addDays(r.start, -28), end: addDays(r.start, -1) };
   else if (S.cmp === 'prev') c = { start: addDays(r.start, -len), end: addDays(r.start, -1) };
+  else if (S.cmp === 'custom' && /^\d{4}-\d{2}-\d{2}$/.test(S.cs || '') && /^\d{4}-\d{2}-\d{2}$/.test(S.ce || '') && S.cs <= S.ce) c = { start: S.cs, end: S.ce > dataThrough ? dataThrough : S.ce };
   if (c) { if (c.start < dataStart) c.start = dataStart; if (c.end < dataStart || c.start > c.end) c = null; }
   if (c) { S.cstart = c.start; S.cend = c.end; }
   return { cur: r, cmp: c, ratio: c ? len / days(c.start, c.end) : 1 };
 }
-const cmpName = () => { const { cur, cmp, ratio } = resolve(); if (!cmp) return 'No comparison'; const base = S.cmp === 'prev4' ? 'Previous 4 weeks' : 'Previous period'; return ratio !== 1 ? `${base} · ${range(cmp.start, cmp.end)} (${days(cmp.start, cmp.end)} days, sums scaled to ${days(cur.start, cur.end)})` : base; };
+const cmpName = () => { const { cur, cmp, ratio } = resolve(); if (!cmp) return 'No comparison'; const base = S.cmp === 'prev4' ? 'Previous 4 weeks' : S.cmp === 'custom' ? `Chosen period ${range(cmp.start, cmp.end)}` : 'Previous period'; return ratio !== 1 ? `${base} · ${range(cmp.start, cmp.end)} (${days(cmp.start, cmp.end)} days, sums scaled to ${days(cur.start, cur.end)})` : base; };
 const scaledNote = () => { const { cur, cmp, ratio } = resolve(); return cmp && ratio !== 1 ? `${days(cmp.start, cmp.end)}-day comparison, sums scaled to ${days(cur.start, cur.end)} days` : null; };
-const cmpShort = () => (S.cmp === 'prev4' ? 'previous 4 weeks' : S.cmp === 'prev' ? 'previous period' : 'no comparison');
+const cmpShort = () => (S.cmp === 'prev4' ? 'previous 4 weeks' : S.cmp === 'prev' ? 'previous period' : S.cmp === 'custom' ? 'chosen comparison period' : 'no comparison');
 function periodName() { if (S.period === 'latest') return 'Last complete week'; if (S.period === 'all') return 'All data'; if (['w2', 'w4', 'w8'].includes(S.period)) return `Last ${S.period.slice(1)} weeks`; return 'Custom range'; }
 
 // ================================================================ URL state
@@ -93,7 +94,7 @@ function writeHash() {
   const p = new URLSearchParams();
   p.set('view', S.page); if (S.level !== 'creatives') p.set('lvl', S.level);
   p.set('p', S.period); if (S.period === 'custom') { p.set('s', S.start); p.set('e', S.end); }
-  p.set('c', S.cmp);
+  p.set('c', S.cmp); if (S.cmp === 'custom') { p.set('cs', S.cs); p.set('ce', S.ce); }
   for (const [k, set] of [['ch', S.channels], ['st', S.stages], ['cp', S.campaigns], ['mk', S.markets], ['fm', S.formats]]) if (set.size) p.set(k, [...set].join('~'));
   if (S.status !== 'delivered') p.set('ss', S.status); if (S.q) p.set('q', S.q); if (S.source !== 'tw') p.set('src', S.source);
   if (S.model) p.set('m', S.model); if (S.window) p.set('w', S.window); if (S.chart !== 'spend') p.set('k', S.chart); if (S.open) p.set('open', S.open);
@@ -102,7 +103,7 @@ function writeHash() {
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1)); const g = (k, d) => p.get(k) || d;
   S.page = VIEWS.some((v) => v[0] === p.get('view')) ? p.get('view') : 'overview'; S.level = g('lvl', 'creatives');
-  S.period = g('p', 'latest'); S.start = p.get('s'); S.end = p.get('e'); S.cmp = g('c', 'prev4');
+  S.period = g('p', 'latest'); S.start = p.get('s'); S.end = p.get('e'); S.cmp = g('c', 'prev4'); S.cs = p.get('cs'); S.ce = p.get('ce');
   for (const [k, key] of [['ch', 'channels'], ['st', 'stages'], ['cp', 'campaigns'], ['mk', 'markets'], ['fm', 'formats']]) if (p.get(k)) S[key] = new Set(p.get(k).split('~'));
   S.status = g('ss', 'delivered'); S.q = g('q', ''); S.source = g('src', 'tw'); S.model = p.get('m'); S.window = p.get('w'); S.open = p.get('open'); if (METRIC[p.get('k')]) S.chart = p.get('k');
 }
@@ -240,14 +241,19 @@ function head(title, sub, noCtl = false) {
     ${noCtl ? '' : `<div class="ctl">
       <label class="search">${I.search}<input id="q" placeholder="Search creatives by name, ID or campaign" autocomplete="off" value="${esc(S.q)}">${S.q ? '<button class="x" data-clear="q" title="Clear search">✕</button>' : '<kbd>/</kbd>'}</label>
       <span class="pill" data-pop="date">${I.cal}${dNum(cur.start)} – ${dNum(cur.end)}${I.down}${pop === 'date' ? popDate() : ''}</span>
-      <span class="pill" data-pop="cmp">${I.cmp}<span class="k">vs</span>${esc(S.cmp === 'prev4' ? 'Previous 4 weeks' : S.cmp === 'prev' ? 'Previous period' : 'No comparison')}${I.down}${pop === 'cmp' ? popCmp() : ''}</span>
+      <span class="pill" data-pop="cmp">${I.cmp}<span class="k">vs</span>${esc(S.cmp === 'prev4' ? 'Previous 4 weeks' : S.cmp === 'prev' ? 'Previous period' : S.cmp === 'custom' && S.cs && S.ce ? range(S.cs, S.ce) : 'No comparison')}${I.down}${pop === 'cmp' ? popCmp() : ''}</span>
       <span class="pill ${n ? 'set' : ''}" data-pop="filter">${I.filter}Filter${n ? `<span class="n">${n}</span>` : ''}${I.down}${pop === 'filter' ? filterPop() : ''}</span>
       <span class="pill" data-pop="attr">${I.attr}<span class="k">TW</span>${esc(S.model)} · ${esc(wl[S.window] || S.window)}${I.down}${pop === 'attr' ? popAttr() : ''}</span>
     </div>`}</div>${noCtl ? '' : chips()}`;
 }
 function popCmp() {
   const o = (v, l, s) => `<div class="mi ${S.cmp === v ? 'on' : ''}" data-cmp="${v}">${l}${s ? `<small>${s}</small>` : ''}</div>`;
-  return `<div class="pop right">${o('prev4', 'Previous 4 weeks', 'weekly average')}${o('prev', 'Previous period', 'same length')}${o('none', 'No comparison')}<p>When the periods differ in length, totals are compared per week; rates (CTR, ROAS) as they are.</p></div>`;
+  const i = S.info; const { cur } = resolve();
+  const cs = S.cs || addDays(cur.start, -28); const ce = S.ce || addDays(cur.start, -1);
+  return `<div class="pop right">${o('prev4', 'Previous 4 weeks', 'weekly average')}${o('prev', 'Previous period', 'same length')}${o('none', 'No comparison')}
+    <div class="mi ${S.cmp === 'custom' ? 'on' : ''}" style="cursor:default;display:block">Custom dates<small>any period with data, for example the same week last month</small>
+      <div class="cmpdates"><input type="date" id="cmp-s" value="${cs < i.dataStart ? i.dataStart : cs}" min="${i.dataStart}" max="${i.dataThrough}"><span>to</span><input type="date" id="cmp-e" value="${ce > i.dataThrough ? i.dataThrough : ce}" min="${i.dataStart}" max="${i.dataThrough}"><button class="btn sm lime" data-cmpapply>Compare</button></div><div class="smsg bad" id="cmp-err" style="display:none"></div></div>
+    <p>When the periods differ in length, totals are compared per week; rates (CTR, ROAS) as they are.</p></div>`;
 }
 function popAttr() {
   const models = [...new Set(S.info.twModels.map((m) => m.model))]; const wins = S.info.twModels.filter((m) => m.model === S.model).map((m) => m.window);
@@ -332,7 +338,7 @@ function renderOverview() {
   let worst = -1; for (let j = 2; j < fs.length; j++) if (rate(fs, j) != null && (worst < 0 || rate(fs, j) < rate(fs, worst))) worst = j;
   const maxL = Math.log10(Math.max(fs[0].v, 10));
   const att = attention(items);
-  const heroKey = S.mix[0] || S.chart; const stat = ([k, ic]) => `<div class="stat ${heroKey === k ? 'hero' : ''}" data-chart="${k}" data-tip="Show ${METRIC[k].label} by week"><div class="l"><span data-tip="${esc(METRIC[k].def)}">${METRIC[k].label}</span><span class="ico">${ic}</span></div><div class="v">${isNA(t[k]) ? `<span class="na" data-tip="${esc(t[k].na)}">No data</span>` : fmtM(k, t[k])}</div><div class="f">${isNA(t[k]) ? '' : dl(k, t[k], pt?.[k])}<span>${S.nums.compare ? (S.cmp === 'prev4' ? 'vs prev. 4 wk' : 'vs prev. period') : 'this period'}</span></div></div>`;
+  const heroKey = S.mix[0] || S.chart; const stat = ([k, ic]) => `<div class="stat ${heroKey === k ? 'hero' : ''}" data-chart="${k}" data-tip="Show ${METRIC[k].label} by week"><div class="l"><span data-tip="${esc(METRIC[k].def)}">${METRIC[k].label}</span><span class="ico">${ic}</span></div><div class="v">${isNA(t[k]) ? `<span class="na" data-tip="${esc(t[k].na)}">No data</span>` : fmtM(k, t[k])}</div><div class="f">${isNA(t[k]) ? '' : dl(k, t[k], pt?.[k])}<span>${S.nums.compare ? (S.cmp === 'prev4' ? 'vs prev. 4 wk' : S.cmp === 'custom' ? 'vs chosen period' : 'vs prev. period') : 'this period'}</span></div></div>`;
   const k = S.chart; const wk = S.weekly?.series || {};
   const weekVals = S.info.weeks.map((w) => { let a = { spend: 0, impressions: 0, clicks: 0, atc: 0, twRevenue: 0, twOrders: 0 }; for (const c of list) { const p = (wk[c.key] || []).find((x) => x.w === w.start); if (p) for (const key of Object.keys(a)) a[key] += p[key] || 0; } return { w, a }; });
   const wv = (a) => ({ spend: a.spend, impressions: a.impressions, clicks: a.clicks, ctr: a.impressions ? a.clicks / a.impressions : null, atc: a.atc, revenue: a.twRevenue, purchases: null, twRoas: a.spend ? a.twRevenue / a.spend : null })[k];
@@ -587,6 +593,18 @@ function groupTbl(list, kf, label) {
   const gs = [...gm.entries()].map(([g, cs]) => ({ g, cs, v: tot(cs), pv: ptot((c) => (kf(c) || '—') === g) || {} })).sort((a, b) => b.v.spend - a.v.spend);
   return `<div class="tw"><table class="t"><thead><tr><th class="l">${label}</th><th>Creatives</th>${cols.map((k) => `<th data-tip="${esc(METRIC[k].def)}">${METRIC[k].label}</th>`).join('')}</tr></thead><tbody>${gs.map((x) => `<tr style="cursor:default"><td class="l" style="max-width:340px;overflow:hidden;text-overflow:ellipsis">${esc(x.g)}</td><td>${x.cs.length}</td>${cols.map((k) => `<td>${v$(k, x.v[k])}${isNA(x.v[k]) ? '' : `<span class="sub">${dl(k, x.v[k], x.pv[k])}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
+/** The report's performance table: every creative that ran, each metric Fabergé's request lists, grouped by funnel stage. */
+const CT_COLS = [['spend'], ['impressions'], ['reach'], ['frequency'], ['cpm'], ['clicks'], ['ctr'], ['cpc'], ['sessions'], ['lpv', 'LPV'], ['atc', 'Add to carts'], ['checkouts'], ['purchases'], ['revenue'], ['cpa', 'Cost / purchase'], ['twRoas'], ['bookings', 'Appointments'], ['enquiries']];
+function creativeTable(items) {
+  const ran = items.filter((x) => x.v.spend > 0 || x.v.impressions > 0);
+  return S.info.stages.map((st) => {
+    const rows = ran.filter((x) => x.c.stage === st).sort((a, b) => b.v.spend - a.v.spend); if (!rows.length) return '';
+    const stSpend = rows.reduce((a, x) => a + x.v.spend, 0);
+    return `<h3 class="ct-h">${esc(st)} <span class="muted" style="font-weight:500">· ${rows.length} creatives · ${fmtM('spend', stSpend)} spend</span></h3>
+      <div class="tw"><table class="t rt ct"><thead><tr><th class="l">Creative</th><th class="l">Format · featured</th><th data-tip="Share of this stage's spend">Share</th>${CT_COLS.map(([k, l]) => `<th data-tip="${esc(METRIC[k].def)}">${l || METRIC[k].label}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((x) => `<tr data-open="${esc(x.c.key)}"><td class="l"><div class="nm">${preview(x.c, 'cr')}<div><div class="n" title="${esc(x.c.name)}">${esc(x.c.name)}</div><div class="i">${chDot(x.c.channel)}${esc(x.c.channel)} · ID ${esc(x.c.id)}</div></div></div></td><td class="l"><div class="fx"><div>${esc(x.c.format || '–')}</div><div class="muted small" title="${esc(x.c.product || '')}">${esc(x.c.product || '–')}</div></div></td><td>${fmt(stSpend ? x.v.spend / stSpend : 0, 'pct0')}</td>${CT_COLS.map(([k]) => `<td>${v$(k, x.v[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }).join('');
+}
 function renderReport() {
   const i = S.info; const list = filtered(); const { cur, cmp } = resolve(); const r = ratioNow(); const fat = fatigueMap();
   const t = tot(list); const pt = ptot();
@@ -629,7 +647,7 @@ function renderReport() {
     byStage: bw.map((b) => ({ stage: b.st, judgedOn: METRIC[b.key].label, ranked: b.n, strongest: b.best ? { name: b.best.c.name, channel: b.best.c.channel, value: num(b.best.v[b.key]) } : null, weakest: b.worst ? { name: b.worst.c.name, channel: b.worst.c.channel, value: num(b.worst.v[b.key]) } : null })),
     funnel: fs.map((st, j) => ({ step: st.l, volume: num(st.v), stepRate: num(rate(fs, j)) })), largestDrop: worst > 0 ? { from: fs[worst - 1].l, to: fs[worst].l, rate: num(rate(fs, worst)) } : null,
     fatigue: fatList.slice(0, 5).map((x) => x.c.name), recommendations: byAction.map((g) => ({ action: g.a, count: g.rows.length, top: g.rows.slice(0, 2).map((x) => ({ name: x.c.name, why: x.s.why })) })) };
-  const TOC = [['glance', 'At a glance'], ['summary', 'Summary'], ['funnel', 'Funnel'], ['stage', 'By funnel stage'], ['channel', 'By channel'], ['market', 'By market'], ['campaign', 'By campaign'], ['recs', 'Recommendations'], ['attr', 'Attribution check'], ['limits', 'Limits and method']];
+  const TOC = [['glance', 'At a glance'], ['summary', 'Summary'], ['funnel', 'Funnel'], ['stage', 'By funnel stage'], ['channel', 'By channel'], ['market', 'By market'], ['campaign', 'By campaign'], ['creatives', 'Every creative'], ['recs', 'Recommendations'], ['attr', 'Attribution check'], ['limits', 'Limits and method']];
   const rep = i.sources; const plat = (pf) => { const ys = items.filter((x) => x.c.platform === pf); const row = (f) => ys.reduce((a, x) => a + f(x), 0); const rows = S.nums.current.rows; return { pf, spend: row((x) => x.v.spend), twSpend: row((x) => rows[x.c.key]?.tw?.spend || 0), twO: row((x) => x.v._tw?.orders || 0), twR: row((x) => x.v._tw?.revenue || 0), pP: row((x) => x.v._p?.purchases || 0), pR: row((x) => x.v._p?.revenue || 0), reports: (pf === 'Meta' ? rep.meta : rep.google).reports.includes('purchases') }; };
   const attrRow = (x) => `<tr><td class="l">${chDot(x.pf === 'Meta' ? 'Meta' : 'Performance Max')} ${x.pf === 'Meta' ? 'Meta' : 'Google Ads'}</td><td>${fmt(x.spend, 'money')}</td><td>${fmt(x.twSpend, 'money')} ${Math.abs(x.twSpend - x.spend) < Math.max(1, x.spend * 0.001) ? '<span class="tag good">match</span>' : '<span class="tag bad">differs</span>'}</td><td>${x.reports ? fmt(x.pP, 'dec1') : '<span class="na" data-tip="No purchase events are sent">not tracked</span>'}</td><td>${fmt(x.twO, 'dec1')}</td><td>${x.reports ? `${fmt(x.pR, 'money')}${x.pP && x.pR / x.pP < 5 ? ' <span class="tag warn" data-tip="Pennies per order: purchase value tracking looks broken">looks wrong</span>' : ''}` : '<span class="na">not tracked</span>'}</td><td>${fmt(x.twR, 'money')}</td></tr>`;
   $('#app').innerHTML = `${head('Weekly creative report', `${dLong(cur.start)} – ${dLong(cur.end)}${cmp ? ` · compared with ${dLong(cmp.start)} – ${dLong(cmp.end)}${r !== 1 ? ` (${days(cmp.start, cmp.end)} days, sums scaled)` : ''}` : ''} · ${esc(i.timezone)}`)}
@@ -648,9 +666,10 @@ function renderReport() {
       ${sec('05', 'channel', 'By channel', groupTbl(list, (c) => c.channel, 'Channel'), lead((c) => c.channel, 'channel'))}
       ${sec('06', 'market', 'By market', groupTbl(list, (c) => c.market, 'Market'), lead((c) => c.market, 'market'))}
       ${sec('07', 'campaign', 'By campaign', groupTbl(list, (c) => c.campaign, 'Campaign'), lead((c) => c.campaign, 'campaign'))}
-      ${sec('08', 'recs', 'Recommendations', `${byAction.map((g) => `<h3><span class="tag ${g.cls}">${g.a}</span> <span class="muted" style="font-weight:500">${g.rows.length} creative${g.rows.length === 1 ? '' : 's'} · ${g.why}</span></h3><div class="tw"><table class="t rt"><thead><tr><th class="l">Creative</th><th>Spend</th><th>CTR</th><th>Add to carts</th><th>TW ROAS</th><th class="l">Why</th></tr></thead><tbody>${g.rows.map(recRow).join('')}</tbody></table></div>`).join('')}`, 'Each recommendation comes from a fixed rule and links to the number behind it: a creative needs at least 100 clicks and £100 spend to be judged, and at least 5 orders before ROAS counts. Click a row to open the creative.')}
-      ${sec('09', 'attr', 'Attribution check', `<div class="tw"><table class="t rt"><thead><tr><th class="l">Platform</th><th>Spend (platform)</th><th>Spend (Triple Whale)</th><th>Purchases (platform)</th><th>Orders (TW)</th><th>Revenue (platform)</th><th>Revenue (TW)</th></tr></thead><tbody>${attrRow(plat('Meta'))}${attrRow(plat('Google'))}</tbody></table></div>`, `Triple Whale <b>${esc(S.model)}</b> with a <b>${esc(S.window.replace('_', ' '))}</b> window against what Meta and Google Ads report for the same period. Models count different things, so gaps are expected; a big gap is a reason to look closer, not proof of cause.${rep.meta.reports.includes('purchases') ? '' : ' Meta sends no purchase events in this account, so Triple Whale is the only sales source for Meta ads.'}`)}
-      ${sec('10', 'limits', 'Limits and method', `<ul class="prose-list"><li>Reach and frequency exist for Meta only and cannot be added across ads; they are requested for the exact period.</li><li>${rep.meta.reports.includes('purchases') ? '' : 'Meta sends no purchases. '}Google's purchase value is pennies per order, so Google platform revenue is not reliable; Triple Whale is used for revenue.</li><li>Performance Max is reported per asset group; Google gives location per campaign.</li><li>GA4 links Meta sessions by UTM ad name; untagged or shared-name sessions are left unmatched, not guessed.</li><li>Budgets differ a lot between campaigns: compare creatives inside the same campaign or stage.</li><li>Funnel stage comes from the campaign name, else the Meta objective or Google bidding; the reason is shown on hover in the tool.</li><li>All numbers are synthetic sandbox data, not real Fabergé results.</li></ul>`)}
+      ${sec('08', 'creatives', 'Every creative', creativeTable(items), `Every creative that ran, on its own row and never merged, grouped by funnel stage so creatives with different objectives are not ranked against each other. Within a stage, sorted by spend; the share of the stage's spend gives the budget context. Site numbers from ${SOURCES[S.source].label}; “–” means the sandbox has no data for that number (hover for why).`)}
+      ${sec('09', 'recs', 'Recommendations', `${byAction.map((g) => `<h3><span class="tag ${g.cls}">${g.a}</span> <span class="muted" style="font-weight:500">${g.rows.length} creative${g.rows.length === 1 ? '' : 's'} · ${g.why}</span></h3><div class="tw"><table class="t rt"><thead><tr><th class="l">Creative</th><th>Spend</th><th>CTR</th><th>Add to carts</th><th>TW ROAS</th><th class="l">Why</th></tr></thead><tbody>${g.rows.map(recRow).join('')}</tbody></table></div>`).join('')}`, 'Each recommendation comes from a fixed rule and links to the number behind it: a creative needs at least 100 clicks and £100 spend to be judged, and at least 5 orders before ROAS counts. Click a row to open the creative.')}
+      ${sec('10', 'attr', 'Attribution check', `<div class="tw"><table class="t rt"><thead><tr><th class="l">Platform</th><th>Spend (platform)</th><th>Spend (Triple Whale)</th><th>Purchases (platform)</th><th>Orders (TW)</th><th>Revenue (platform)</th><th>Revenue (TW)</th></tr></thead><tbody>${attrRow(plat('Meta'))}${attrRow(plat('Google'))}</tbody></table></div>`, `Triple Whale <b>${esc(S.model)}</b> with a <b>${esc(S.window.replace('_', ' '))}</b> window against what Meta and Google Ads report for the same period. Models count different things, so gaps are expected; a big gap is a reason to look closer, not proof of cause.${rep.meta.reports.includes('purchases') ? '' : ' Meta sends no purchase events in this account, so Triple Whale is the only sales source for Meta ads.'}`)}
+      ${sec('11', 'limits', 'Limits and method', `<ul class="prose-list"><li>Reach and frequency exist for Meta only and cannot be added across ads; they are requested for the exact period.</li><li>${rep.meta.reports.includes('purchases') ? '' : 'Meta sends no purchases. '}Google's purchase value is pennies per order, so Google platform revenue is not reliable; Triple Whale is used for revenue.</li><li>Performance Max is reported per asset group; Google gives location per campaign.</li><li>GA4 links Meta sessions by UTM ad name; untagged or shared-name sessions are left unmatched, not guessed.</li><li>Budgets differ a lot between campaigns: compare creatives inside the same campaign or stage.</li><li>Funnel stage comes from the campaign name, else the Meta objective or Google bidding; the reason is shown on hover in the tool.</li><li>All numbers are synthetic sandbox data, not real Fabergé results.</li></ul>`)}
     </article>
     <nav class="rtoc"><div class="eyebrow">Contents</div>${TOC.map(([id, l], k) => `<a href="#${id}" data-toc="${id}">${String(k + 1).padStart(2, '0')} ${l}</a>`).join('')}</nav></div>`;
   bind();
@@ -828,6 +847,12 @@ document.addEventListener('click', async (e) => {
     if ((x = d('[data-dp]'))) { if (x.dataset.dp === 'update' && pick?.b) { S.period = 'custom'; S.start = pick.a; S.end = pick.b; pick = null; pop = null; calMonth = null; reload(); return; } pick = null; pop = null; calMonth = null; render(); return; }
     if ((x = d('[data-period]'))) { S.period = x.dataset.period; pick = null; pop = null; calMonth = null; reload(); return; }
     if ((x = d('[data-cmp]'))) { S.cmp = x.dataset.cmp; pop = null; reload(); return; }
+    if ((x = d('[data-cmpapply]'))) {
+      const a = $('#cmp-s').value; const b = $('#cmp-e').value; const err = $('#cmp-err'); const i = S.info;
+      const bad = !a || !b ? 'Pick both dates.' : a > b ? 'The start must be before the end.' : b < i.dataStart || a > i.dataThrough ? `Data runs from ${dLong(i.dataStart)} to ${dLong(i.dataThrough)}.` : null;
+      if (bad) { err.textContent = bad; err.style.display = 'block'; return; }
+      S.cmp = 'custom'; S.cs = a < i.dataStart ? i.dataStart : a; S.ce = b > i.dataThrough ? i.dataThrough : b; pop = null; reload(); return;
+    }
     if ((x = d('[data-status]'))) { S.status = x.dataset.status; S.pageNo = 0; writeHash(); render(); return; }
     if ((x = d('[data-src]'))) { S.source = x.dataset.src; pop = null; writeHash(); render(); return; }
     if ((x = d('[data-model]'))) { S.model = x.dataset.model; const w = S.info.twModels.filter((m) => m.model === S.model).map((m) => m.window); if (!w.includes(S.window)) S.window = w.includes('lifetime') ? 'lifetime' : w[0]; pop = null; weeklyKey = ''; reload(); return; }

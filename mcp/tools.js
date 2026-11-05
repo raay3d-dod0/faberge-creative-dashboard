@@ -41,10 +41,13 @@ function resolvePeriod(snap, a) {
   let c = null;
   if (mode === 'prev4') c = { start: addDays(r.start, -28), end: addDays(r.start, -1) };
   else if (mode === 'prev') c = { start: addDays(r.start, -len), end: addDays(r.start, -1) };
-  else if (mode !== 'none') throw new InputError(`Unknown compare "${mode}".`);
+  else if (mode === 'custom') {
+    if (!DATE.test(a.compare_start || '') || !DATE.test(a.compare_end || '') || a.compare_start > a.compare_end) throw new InputError('compare=custom needs compare_start and compare_end as YYYY-MM-DD, start before end.');
+    c = { start: a.compare_start, end: a.compare_end > snap.dataThrough ? snap.dataThrough : a.compare_end };
+  } else if (mode !== 'none') throw new InputError(`Unknown compare "${mode}".`);
   if (c) { if (c.start < snap.dataStart) c.start = snap.dataStart; if (c.end < snap.dataStart || c.start > c.end) { c = null; notes.push('no data before this period, so there is no comparison'); } }
   const ratio = c ? len / days(c.start, c.end) : 1;
-  return { cur: { ...r, days: len }, cmp: c ? { ...c, days: days(c.start, c.end), kind: mode === 'prev4' ? 'previous 4 calendar weeks' : 'previous period of the same length' } : null, ratio, notes };
+  return { cur: { ...r, days: len }, cmp: c ? { ...c, days: days(c.start, c.end), kind: mode === 'prev4' ? 'previous 4 calendar weeks' : mode === 'custom' ? 'chosen comparison period' : 'previous period of the same length' } : null, ratio, notes };
 }
 
 // ------------------------------------------------------------------ context for one question
@@ -185,7 +188,9 @@ const P_ARGS = {
   period: { type: 'string', enum: ['latest', 'last_2_weeks', 'last_4_weeks', 'last_8_weeks', 'all', 'custom'], description: 'latest = most recent complete Monday–Sunday week (default). custom needs start and end.' },
   start: { type: 'string', description: 'YYYY-MM-DD, only with period=custom.' },
   end: { type: 'string', description: 'YYYY-MM-DD, only with period=custom.' },
-  compare: { type: 'string', enum: ['prev4', 'prev', 'none'], description: 'prev4 = the previous 4 calendar weeks before the period (default; sums scaled to the period length). prev = the previous period of the same length.' },
+  compare: { type: 'string', enum: ['prev4', 'prev', 'custom', 'none'], description: 'prev4 = the previous 4 calendar weeks before the period (default; sums scaled to the period length). prev = the previous period of the same length. custom = compare_start to compare_end.' },
+  compare_start: { type: 'string', description: 'YYYY-MM-DD, only with compare=custom.' },
+  compare_end: { type: 'string', description: 'YYYY-MM-DD, only with compare=custom.' },
   site_source: { type: 'string', enum: ['tw', 'platform', 'ga4'], description: 'Where sessions, add to carts, checkouts, purchases and revenue come from: Triple Whale pixel (default), the ad platforms, or GA4.' },
   attribution_model: { type: 'string', description: 'Triple Whale attribution model, e.g. "Triple Attribution" (default), "First Click", "Last Click", "Linear Paid", "Total Impact".' },
   attribution_window: { type: 'string', description: 'Triple Whale window, e.g. "lifetime" (default), "1_day", "7_days", "28_days".' },
