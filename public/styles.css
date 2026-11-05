@@ -314,3 +314,4 @@ ul.plain { margin: 0; padding-left: 18px; line-height: 1.7; font-size: 13px; }
 .nm .i .plogo, .tp .i .plogo { width: 18px; height: 18px; }
 .spendcard .mini .l { font-size: 14px; font-weight: 700; gap: 8px; color: var(--ink); }
 .mi .plogo { width: 20px; height: 20px; }
+.plogo, .plogo path { stroke: none !important; stroke-width: 0 !important; }
