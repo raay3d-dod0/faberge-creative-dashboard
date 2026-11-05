@@ -51,20 +51,21 @@ async function show(n) {
   place(); card.querySelector('[data-tour="next"]').focus({ preventScroll: true });
 }
 
-function start() {
-  end(); store.set(); $('.tour-invite')?.remove();
+function start(from = 0) {
+  end(); store.set(); $('.tour-welcome')?.remove();
   spot = el('<div class="tour-spot"></div>'); card = el('<div class="tour-card" role="dialog" aria-live="polite"></div>');
-  document.body.append(spot, card); show(0);
+  document.body.append(spot, card); show(from);
 }
 function end() { spot?.remove(); card?.remove(); spot = card = target = null; i = -1; }
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-tour]'); if (!b) return;
   const a = b.dataset.tour; e.preventDefault(); e.stopPropagation();
-  if (a === 'start') start(); else if (a === 'next') show(i + 1); else if (a === 'back') show(i - 1); else if (a === 'end') end();
-  else if (a === 'dismiss') { store.set(); $('.tour-invite')?.remove(); }
+  if (a === 'start') start(); else if (a === 'go') start(1); else if (a === 'next') show(i + 1); else if (a === 'back') show(i - 1); else if (a === 'end') end();
+  else if (a === 'dismiss' || (a === 'scrim' && e.target === b)) { store.set(); $('.tour-welcome')?.remove(); }
 }, true);
 document.addEventListener('keydown', (e) => {
+  if (!card && e.key === 'Escape' && $('.tour-welcome')) { store.set(); $('.tour-welcome').remove(); return; }
   if (!card) return;
   if (e.key === 'Escape') end(); else if (e.key === 'ArrowRight') show(i + 1); else if (e.key === 'ArrowLeft' && i > 0) show(i - 1);
 });
@@ -75,6 +76,13 @@ addEventListener('resize', place); addEventListener('scroll', place, { passive: 
   if (ASKED) { await waitFor('.ctl', 20000); start(); return; }
   if (!store.get()) {
     await waitFor('.ctl', 20000);
-    document.body.append(el(`<div class="tour-invite" role="dialog"><b>New here?</b><span>Take the 60-second tour of the dashboard.</span><div><button class="btn sm" data-tour="dismiss">No thanks</button><button class="btn sm dark" data-tour="start">Start tour</button></div></div>`));
+    document.body.append(el(`<div class="tour-welcome" data-tour="scrim"><div class="tw-card" role="dialog" aria-modal="true" aria-labelledby="tw-h">
+      <div class="tw-top"><span>Welcome, judges</span><span class="tw-sb">Sandbox data</span></div>
+      <div class="tw-body"><h2 id="tw-h">See the whole dashboard in 60 seconds</h2>
+        <p>Every Meta and Google Ads creative for Fabergé, with Meta, Google Ads, Triple Whale and GA4 side by side. Six quick stops over the real screens:</p>
+        <ol class="tw-stops"><li><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><b>1</b>Period</li><li><span><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><b>2</b>Channels</li><li><span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span><b>3</b>Creatives</li><li><span><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span><b>4</b>Report</li><li><span><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 11l6-4M9 13l6 4"/></svg></span><b>5</b>Attribution</li><li><span><svg viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5"/></svg></span><b>6</b>Connect AI</li></ol>
+        <div class="tw-f"><button class="btn tw-go" data-tour="go">Start the tour <span aria-hidden="true">→</span></button><button class="tw-skip" data-tour="dismiss">Explore on my own</button></div>
+        <div class="tw-note">You can start it again any time from <b>Take the tour</b> in the top bar.</div></div></div></div>`));
+    $('.tw-go')?.focus();
   }
 })();
