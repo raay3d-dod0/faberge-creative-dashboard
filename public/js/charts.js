@@ -129,3 +129,22 @@ export function combo(el, { labels, tipLabels = labels, hi = [], series, fmtL = 
     g.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
   });
 }
+
+/**
+ * Slope chart: one line per series across ordered columns. columns: ['First Click', ...]; series: [{ name, color, values: [0..1 per column], labelL, labelR }]
+ * An optional `divider` index draws a dashed separator before that column (used for Total Impact, a different basis).
+ */
+export function slope(el, { columns, series, divider = -1, height = 300, fmt = (v) => `${Math.round(v * 100)}%` }) {
+  const w = Math.max(520, el.clientWidth || 900); const h = height; const padL = 150; const padR = 150; const padT = 30; const padB = 28;
+  const n = columns.length; const x = (i) => padL + (i / (n - 1)) * (w - padL - padR); const y = (v) => padT + (1 - v) * (h - padT - padB);
+  // spread end labels so they don't overlap
+  const place = (vals) => { const idx = vals.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]); const out = []; let last = -Infinity; for (const [v, i] of idx) { let yy = Math.max(y(v), last + 15); out[i] = yy; last = yy; } return out; };
+  const lY = place(series.map((s) => s.values[0])); const rY = place(series.map((s) => s.values[n - 1]));
+  el.innerHTML = `<svg class="bc slope" viewBox="0 0 ${w} ${h}" height="${h}">
+    ${columns.map((c, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${padT - 6}" y2="${h - padB}" stroke="#e2e8f0" ${i === divider ? 'stroke-dasharray="4 4"' : ''}/><text x="${x(i)}" y="${h - 8}" text-anchor="middle" font-weight="600" fill="#334155">${esc(c)}</text>`).join('')}
+    ${divider > 0 ? `<line x1="${(x(divider - 1) + x(divider)) / 2}" x2="${(x(divider - 1) + x(divider)) / 2}" y1="${padT - 10}" y2="${h - padB + 4}" stroke="#94a3b8" stroke-dasharray="3 5"/>` : ''}
+    ${series.map((s, k) => { const pts = s.values.map((v, i) => [x(i), y(v)]); const clickPts = divider > 0 ? pts.slice(0, divider) : pts; return `<g class="sl" data-n="${esc(s.name)}"><path d="${poly(clickPts)}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round"/>${divider > 0 ? `<path d="${poly(pts.slice(divider - 1))}" fill="none" stroke="${s.color}" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>` : ''}${pts.map(([px, py], i) => `<circle cx="${px}" cy="${py}" r="4" fill="#fff" stroke="${s.color}" stroke-width="2.5"><title>${esc(s.name)} · ${esc(columns[i])}: ${esc(s.tips?.[i] || fmt(s.values[i]))}</title></circle>`).join('')}
+      <text x="${padL - 12}" y="${lY[k] + 4}" text-anchor="end" fill="#0f172a" font-weight="600">${esc(s.name)} <tspan fill="#64748b" font-weight="500">${esc(fmt(s.values[0]))}</tspan></text>
+      <text x="${x(n - 1) + 12}" y="${rY[k] + 4}" text-anchor="start" fill="#0f172a" font-weight="600"><tspan fill="#64748b" font-weight="500">${esc(fmt(s.values[n - 1]))}</tspan> ${esc(s.name)}</text></g>`; }).join('')}
+  </svg>`;
+}

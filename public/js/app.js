@@ -1,6 +1,6 @@
 import { METRICS, METRIC, SOURCES, creativeValues, totalValues, change, fmt, fmtM, fmtPct, isNA, setCurrency } from './metrics.js';
 import { fatigue, suggest, median, smallSample, STAGE_KPI } from './insights.js';
-import { barChart, combo } from './charts.js';
+import { barChart, combo, slope } from './charts.js';
 
 // ================================================================ state
 const S = {
@@ -655,13 +655,17 @@ async function drawAttrModels(list) {
   const identical = clickModels.length > 1 && clickModels.every((m) => sig(m) === sig(clickModels[0]));
   el.innerHTML = `<div class="ch"><div><h3>Cross-channel: first touch to last touch</h3><div class="sub">the same orders credited under ${M.length} Triple Whale models, ${esc(S.window.replace('_', ' '))} window · a channel with more credit on First Click than on Last Click <b>opens</b> journeys; the reverse <b>closes</b> them · ${esc(range(S.start, S.end))}</div></div></div>
     ${!anyOrders ? '<div class="empty">No Triple Whale orders in this selection under any model.</div>' : `
-    <div class="cshift">${M.map((m) => `<div class="cshift-row"><div class="cshift-l"><b>${esc(m)}</b><span>${fmt(totals[m].orders, 'dec1')} orders · ${fmt(totals[m].revenue, 'money')}</span></div>${bar(m)}</div>`).join('')}<div class="legend" style="margin-top:8px">${chans.map((ch) => `<span><i style="background:${CH_COLOR[ch]}"></i>${esc(ch)}</span>`).join('')}</div></div>
+    <div class="chart" id="attr-slope"></div>
+    <div class="legend" style="margin-top:6px">${M.map((m) => `<span><b>${esc(m)}</b>&nbsp;${fmt(totals[m].orders, 'dec1')} orders · ${fmt(totals[m].revenue, 'money')}</span>`).join('')}</div>
+    <p class="muted small" style="margin:8px 0 0">Each line is a channel's share of the orders a model credits. Falling left to right = opens journeys; rising = closes them; flat = the models agree. Total Impact, after the divider, also counts ads that were seen but not clicked, so it is on a different basis.</p>
     <div class="tw" style="margin-top:14px"><table class="t rt"><thead><tr><th class="l">Channel</th><th class="l">Role</th>${M.map((m) => `<th>${esc(m)}</th>`).join('')}</tr></thead><tbody>
       ${chans.map((ch) => { const [r, cls, why] = role(ch); return `<tr style="cursor:default"><td class="l">${chDot(ch)} ${esc(ch)}</td><td class="l"><span class="tag ${cls}" data-tip="${esc(why)}">${r}</span></td>${M.map((m) => `<td>${fmt(agg[ch][m].orders, 'dec1')}<span class="sub muted">${fmt(share(ch, m), 'pct0')} · ${fmt(agg[ch][m].revenue, 'money')}</span></td>`).join('')}</tr>`; }).join('')}
       <tr class="grp"><td class="l" colspan="2">All channels</td>${M.map((m) => `<td>${fmt(totals[m].orders, 'dec1')}<span class="sub muted">${fmt(totals[m].revenue, 'money')}</span></td>`).join('')}</tr></tbody></table></div>
     <p class="prose small" style="margin:10px 0 0">Orders per channel under each model, with the channel's share of that model's credit and its revenue. Roles need at least 3 orders and an 8-point gap between first-click and last-click share. ${maxOrders < 20 ? '<b>Small sample:</b> fewer than 20 orders in this period, so shares move a lot with a single order. ' : ''}${identical ? '<b>In this period the four click-based models credit exactly the same orders to the same ads.</b> That means every order had a single paid click before it, so there is no first-versus-last difference to read and no channel can be called an opener or closer. Total Impact differs because it also credits ads that were seen but not clicked. ' : ''}Journeys themselves (which ad came first, then which) are not in the sandbox data, so the tool shows how credit moves between channels rather than inventing paths.</p>
     <h3 style="margin:22px 0 8px;font-size:14px">Per creative</h3><div class="tw"><table class="t rt"><thead><tr><th class="l">Creative</th>${M.map((m) => `<th>${esc(m)}</th>`).join('')}</tr></thead><tbody>
       ${perCreative.map((x) => `<tr data-open="${esc(x.c.key)}"><td class="l"><div class="nm">${preview(x.c, 'cr')}<div><div class="n">${esc(x.c.name)}</div><div class="i">${chDot(x.c.channel)}${esc(x.c.channel)} · ${esc(x.c.stage)} · ID ${esc(x.c.id)}</div></div></div></td>${M.map((m) => { const v = x.row[m]; return `<td>${v ? `${fmt(v.orders, 'dec1')}<span class="sub muted">${fmt(v.revenue, 'money')}</span>` : '<span class="muted">0</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`}`;
+  const SL = { Meta: '#1e3a8a', 'Performance Max': '#b45309', 'Demand Gen': '#047857', Shopping: '#a16207', YouTube: '#b91c1c', Search: '#4d7c0f' };
+  const sel = $('#attr-slope'); if (sel && anyOrders) slope(sel, { columns: M, divider: M.indexOf('Total Impact'), series: chans.filter((ch) => M.some((m) => agg[ch][m].orders > 0)).map((ch) => ({ name: ch, color: SL[ch] || '#475569', values: M.map((m) => share(ch, m)), tips: M.map((m) => `${fmt(agg[ch][m].orders, 'dec1')} orders (${fmt(share(ch, m), 'pct0')}) · ${fmt(agg[ch][m].revenue, 'money')}`) })), height: 300, fmt: (v) => fmt(v, 'pct0') });
 }
 
 // ================================================================ data & definitions
