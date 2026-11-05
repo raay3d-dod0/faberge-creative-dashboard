@@ -95,3 +95,37 @@ export function barChart(el, items, { fmt = String, fmtAxis = fmt, height = 220,
     g.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
   });
 }
+
+/**
+ * Combo chart: grouped bars (totals) plus lines (rates) on up to two axes.
+ * series: [{ name, color, values, kind: 'bar'|'line', axis: 'l'|'r', fmt }], hi: [bool] marks highlighted x positions.
+ */
+export function combo(el, { labels, tipLabels = labels, hi = [], series, fmtL = String, fmtR = String, height = 220 }) {
+  const w = Math.max(320, el.clientWidth || 700); const h = height; const padT = 18; const padB = 26;
+  const hasR = series.some((s) => s.axis === 'r'); const padL = 50; const padR = hasR ? 50 : 8;
+  const n = labels.length; const slot = (w - padL - padR) / n;
+  const maxOf = (ax) => niceMax(Math.max(0, ...series.filter((s) => (s.axis || 'l') === ax).flatMap((s) => s.values).filter((v) => v != null && Number.isFinite(v))));
+  const maxL = maxOf('l'); const maxR = maxOf('r');
+  const y = (v, ax) => padT + (1 - v / (ax === 'r' ? maxR : maxL)) * (h - padT - padB);
+  const xc = (i) => padL + slot * i + slot / 2;
+  const bars = series.filter((s) => s.kind === 'bar'); const lns = series.filter((s) => s.kind !== 'bar');
+  const gw = Math.min(46, slot * 0.62); const bw = gw / Math.max(1, bars.length);
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const barsSvg = bars.map((s, bi) => s.values.map((v, i) => { const val = v == null || !Number.isFinite(v) ? 0 : v; const x = xc(i) - gw / 2 + bi * bw; return `<rect x="${x + 1}" y="${y(val, s.axis || 'l')}" width="${Math.max(1, bw - 2)}" height="${Math.max(0, h - padB - y(val, s.axis || 'l'))}" rx="${Math.min(6, bw / 2)}" fill="${s.color}" opacity="${hi.length && !hi[i] ? 0.28 : 1}"/>`; }).join('')).join('');
+  const lineSvg = lns.map((s) => { const pts = s.values.map((v, i) => (v == null || !Number.isFinite(v) ? null : [xc(i), y(v, s.axis || 'l')])); const segs = []; let cur = []; pts.forEach((p) => { if (!p) { if (cur.length) segs.push(cur); cur = []; } else cur.push(p); }); if (cur.length) segs.push(cur); return segs.map((seg) => `<path d="${poly(seg)}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`).join('') + pts.map((p) => (p ? `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fff" stroke="${s.color}" stroke-width="2"/>` : '')).join(''); }).join('');
+  el.innerHTML = `<svg class="bc" viewBox="0 0 ${w} ${h}" height="${h}">
+    <g class="grid">${ticks.slice(1).map((t) => `<line x1="${padL}" x2="${w - padR}" y1="${y(t * maxL, 'l')}" y2="${y(t * maxL, 'l')}"/>`).join('')}</g>
+    <g>${ticks.map((t) => `<text x="${padL - 8}" y="${y(t * maxL, 'l') + 4}" text-anchor="end">${esc(fmtL(t * maxL))}</text>`).join('')}</g>
+    ${hasR ? `<g>${ticks.map((t) => `<text x="${w - padR + 8}" y="${y(t * maxR, 'r') + 4}" text-anchor="start">${esc(fmtR(t * maxR))}</text>`).join('')}</g>` : ''}
+    ${barsSvg}${lineSvg}
+    <g>${labels.map((l, i) => (i % Math.max(1, Math.ceil(n / 12)) === 0 || i === n - 1 ? `<text x="${xc(i)}" y="${h - 8}" text-anchor="middle">${esc(l)}</text>` : '')).join('')}</g>
+    ${labels.map((_, i) => `<rect class="hit" data-i="${i}" x="${padL + slot * i}" y="0" width="${slot}" height="${h - padB}" fill="transparent"/>`).join('')}
+  </svg><div class="ctip"></div>`;
+  const tip = el.querySelector('.ctip'); const svg = el.querySelector('svg');
+  svg.querySelectorAll('rect.hit').forEach((g) => {
+    g.addEventListener('mouseenter', () => { const i = +g.dataset.i; const r = svg.getBoundingClientRect(); const sx = r.width / w;
+      tip.innerHTML = `<div class="ct-d">${esc(tipLabels[i])}</div>${series.map((s) => `<div class="ct-r"><i style="background:${s.color}"></i><div><span>${esc(s.name)}</span><b>${s.values[i] == null || !Number.isFinite(s.values[i]) ? '–' : esc((s.fmt || String)(s.values[i]))}</b></div></div>`).join('')}`;
+      tip.style.display = 'block'; const px = xc(i) * sx; tip.style.left = `${px + 14 + tip.offsetWidth > r.width ? px - tip.offsetWidth - 14 : px + 14}px`; tip.style.top = '8px'; });
+    g.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  });
+}
