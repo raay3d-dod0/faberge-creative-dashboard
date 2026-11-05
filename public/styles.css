@@ -1,7 +1,7 @@
 /* Finexy / Monetra style (reference screenshots from the founder, 5 Nov): dark rounded frame, light app surface,
    floating icon rail, pill nav, white rounded cards, lime accent, dark-green hero card, lime-highlight bar chart. */
 :root {
-  --frame: #d9dcd6; --app: #f3f4f1; --card: #ffffff; --card-2: #f6f7f4; --line: #e2e8f0; --ink: #0f1411; --ink-2: #2b332f; --ink-3: #4b5550;
+  --frame: #e2e8f0; --app: #f1f5f9; --card: #ffffff; --card-2: #f8fafc; --line: #e2e8f0; --ink: #0f172a; --ink-2: #334155; --ink-3: #64748b;
   --lime: #2b4a7e; --lime-2: #e7edf5; --lime-dark: #1f3860; --green: #142640; --green-2: #22406b; --good: #2c8a4b; --bad: #d94b3a; --warn: #d6a400; --warn-bg: #fff4c7; --warn-ink: #5a4300;
   --r: 20px; --r-s: 12px; --shadow: 0 1px 2px rgba(16,20,17,.04), 0 6px 18px rgba(16,20,17,.04);
   font-family: Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; line-height: 1.4; color: var(--ink); background: var(--frame);
