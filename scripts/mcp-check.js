@@ -27,6 +27,13 @@ try {
   ok('ping', !!(await rpc('ping')).result);
   const list = (await rpc('tools/list')).result.tools;
   ok(`tools/list returns ${list.length} tools with input schemas`, list.length >= 9 && list.every((t) => t.inputSchema?.type === 'object' && t.description));
+  ok('every tool opens the interactive view (MCP Apps _meta.ui.resourceUri)', list.every((t) => t._meta?.ui?.resourceUri === 'ui://faberge-dashboard/app.html'));
+  const rl = (await rpc('resources/list')).result?.resources || [];
+  ok('resources/list offers the app with the MCP Apps mime type', rl.length === 1 && rl[0].mimeType === 'text/html;profile=mcp-app');
+  const rr = (await rpc('resources/read', { uri: 'ui://faberge-dashboard/app.html' })).result?.contents?.[0];
+  ok('resources/read returns one self-contained page (charts and logos inlined)', !!rr && /function barChart/.test(rr.text) && /data:image\/svg\+xml;base64/.test(rr.text) && !/<script[^>]+src=/.test(rr.text) && /Sandbox data/.test(rr.text));
+  ok('the page declares only the sandbox image host in its CSP', JSON.stringify(rr?._meta?.ui?.csp?.resourceDomains) === JSON.stringify(['https://api.aimk.tech']));
+  ok('the page script parses', (() => { try { const m = rr.text.match(/<script>\s*\(\(\) => \{[\s\S]*\}\)\(\);\s*<\/script>/); new Function(m[0].replace(/<\/?script>/g, '')); return true; } catch { return false; } })());
   ok('unknown method is a JSON-RPC error', (await rpc('nope/nope')).error?.code === -32601);
   ok('unknown tool is an error', !!(await rpc('tools/call', { name: 'nope', arguments: {} })).error);
   const badArg = await rpc('tools/call', { name: 'list_creatives', arguments: { sort_by: 'shoe size' } });

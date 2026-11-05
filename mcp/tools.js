@@ -129,7 +129,7 @@ function periodBlock(X) {
 }
 const ptot = (X, pred = () => true) => (X.cmp ? X.tot(X.cmpList.filter(pred), 'compare') : null);
 const coverage = (t) => Object.fromEntries(Object.entries(t._coverage || {}).map(([k, c]) => [k, { share_of_spend_covered: r4(c.share), why: c.why }]));
-const creativeRef = (c) => ({ id: c.id, key: c.key, name: c.name, channel: c.channel, stage: c.stage, format: c.format, campaign: c.campaign, status: c.status });
+const creativeRef = (c) => ({ id: c.id, key: c.key, name: c.name, channel: c.channel, stage: c.stage, format: c.format, campaign: c.campaign, status: c.status, preview_image: c.preview?.image || null });
 
 function flags(X, x) {
   const f = []; const fa = X.fat.get(x.c.key);

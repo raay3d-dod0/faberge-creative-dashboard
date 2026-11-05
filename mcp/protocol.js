@@ -1,6 +1,10 @@
 // MCP protocol handling shared by both transports: mcp/stdio.js (local) and the /mcp HTTP route in src/app.js (hosted).
 // handleMessage takes one parsed JSON-RPC message and returns the response object, or null for a notification.
 import { toolList, callTool, LABEL } from './tools.js';
+import { APP_URI, APP_META, APP_MIME, appHtml, appResource } from './ui.js';
+
+/** Every tool opens the same interactive view (MCP Apps); hosts without MCP Apps just show the text result. */
+const withUi = (t) => ({ ...t, _meta: { ...(t._meta || {}), ui: { resourceUri: APP_URI } } });
 
 export const SUPPORTED = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 export const SERVER = { name: 'faberge-creative-dashboard', title: 'Fabergé creative dashboard (Sandbox data)', version: '1.0.0' };
@@ -16,16 +20,22 @@ export async function handleMessage(m) {
     switch (m.method) {
       case 'initialize': {
         const asked = m.params?.protocolVersion;
-        return ok(m.id, { protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0], capabilities: { tools: { listChanged: false } }, serverInfo: SERVER, instructions: INSTRUCTIONS });
+        return ok(m.id, { protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0], capabilities: { tools: { listChanged: false }, resources: { listChanged: false } }, serverInfo: SERVER, instructions: INSTRUCTIONS });
       }
       case 'ping': return ok(m.id, {});
-      case 'tools/list': return ok(m.id, { tools: toolList() });
+      case 'tools/list': return ok(m.id, { tools: toolList().map(withUi) });
+      case 'resources/list': return ok(m.id, { resources: [appResource()] });
+      case 'resources/templates/list': return ok(m.id, { resourceTemplates: [] });
+      case 'resources/read': {
+        if (m.params?.uri !== APP_URI) return err(m.id, -32002, `Resource not found: ${m.params?.uri}`);
+        return ok(m.id, { contents: [{ uri: APP_URI, mimeType: APP_MIME, text: appHtml(), _meta: APP_META }] });
+      }
       case 'tools/call': {
         const name = m.params?.name;
         if (!toolList().some((t) => t.name === name)) return err(m.id, -32602, `Unknown tool "${name}".`);
         const r = await callTool(name, m.params?.arguments || {});
         if (r.error) return ok(m.id, { content: [{ type: 'text', text: r.error }], isError: true });
-        return ok(m.id, { content: [{ type: 'text', text: JSON.stringify(r.result) }], structuredContent: r.result });
+        return ok(m.id, { content: [{ type: 'text', text: JSON.stringify(r.result) }], structuredContent: { view: name, ...r.result } });
       }
       default:
         if (m.method.startsWith('notifications/')) return null;

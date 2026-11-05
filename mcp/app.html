@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fabergé creative dashboard</title>
+<style>
+:root { --bg:#f1f5f9; --card:#fff; --tile:#f8fafc; --line:#e2e8f0; --ink:#0f172a; --ink-2:#334155; --ink-3:#64748b; --lime:#2b4a7e; --lime-2:#e7edf5; --good:#15803d; --good-bg:#dcfce7; --bad:#b91c1c; --bad-bg:#fee2e2; --warn:#a16207; --warn-bg:#fef3c7; --r:14px; }
+:root[data-theme="dark"] { --bg:#0b1120; --card:#111827; --tile:#1a2233; --line:#263247; --ink:#f1f5f9; --ink-2:#cbd5e1; --ink-3:#94a3b8; --lime:#7ea6e0; --lime-2:#1c2a44; --good:#4ade80; --good-bg:#14321f; --bad:#f87171; --bad-bg:#3a1717; --warn:#facc15; --warn-bg:#352b0c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+#app { padding: 14px; }
+button, select { font: inherit; color: inherit; }
+.top { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.top h1 { font-size: 18px; letter-spacing: -.01em; margin: 0; font-weight: 750; }
+.top .sub { color: var(--ink-3); font-size: 12.5px; font-weight: 500; margin-top: 2px; }
+.top .right { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.badge { background: #fff4d6; color: #7a4a00; border: 1px solid #f0cf7a; font-weight: 700; font-size: 11.5px; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+:root[data-theme="dark"] .badge { background: #3a2c08; color: #fcd34d; border-color: #6b5410; }
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.btn:hover { background: var(--tile); } .btn.pri { background: var(--lime); border-color: var(--lime); color: #fff; } .btn.pri:hover { filter: brightness(1.08); }
+.seg { display: inline-flex; background: var(--tile); border: 1px solid var(--line); border-radius: 99px; padding: 2px; }
+.seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--ink-2); }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,.12); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-bottom: 12px; }
+.card h2 { font-size: 14.5px; margin: 0 0 2px; font-weight: 700; } .card .cs { color: var(--ink-3); font-size: 12px; margin-bottom: 10px; }
+.ch { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; } .ch .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.kpi { background: var(--tile); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.kpi span { display: block; font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+.kpi b { display: block; font-size: 19px; letter-spacing: -.02em; margin: 2px 0; font-weight: 750; }
+.kpi .na { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.d { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 7px; background: var(--tile); color: var(--ink-3); white-space: nowrap; }
+.d.good { background: var(--good-bg); color: var(--good); } .d.bad { background: var(--bad-bg); color: var(--bad); } .d.new { background: var(--lime-2); color: var(--lime); }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: right; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); font-weight: 700; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { text-align: right; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
+th.l, td.l { text-align: left; } tr.click { cursor: pointer; } tr.click:hover td { background: var(--tile); }
+td .d { margin-left: 4px; } td small { display: block; color: var(--ink-3); font-size: 11px; }
+.why { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+td.ns { min-width: 220px; max-width: 300px; }
+.tw { overflow-x: auto; margin: 0 -4px; }
+.nm { display: flex; gap: 10px; align-items: center; min-width: 220px; }
+.nm .th { width: 40px; height: 40px; border-radius: 8px; background: var(--tile); border: 1px solid var(--line); flex: none; overflow: hidden; display: grid; place-items: center; font-size: 10px; color: var(--ink-3); }
+.nm .th img { width: 100%; height: 100%; object-fit: cover; } .nm .th img.logo { width: 18px; height: 18px; object-fit: contain; }
+.nm .n { font-weight: 650; max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm .i { color: var(--ink-3); font-size: 11.5px; } .nm .i .tag { margin-left: 4px; } .nm .i .logo, .stage .logo, .pick .logo { margin-right: 4px; }
+.nx { font-size: 11.5px; margin-top: 3px; color: var(--ink-2); max-width: 520px; } .nx .why { -webkit-line-clamp: 1; }
+.note a { color: var(--lime); font-weight: 600; }
+.logo { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; }
+.tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--tile); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
+.tag.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; } .tag.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; } .tag.good { background: var(--good-bg); color: var(--good); border-color: transparent; } .tag.blue { background: var(--lime-2); color: var(--lime); border-color: transparent; }
+.act { font-weight: 700; font-size: 11.5px; } .act.Scale { color: var(--good); } .act.Refresh, .act.Test { color: var(--warn); } .act.Review { color: var(--bad); } .act.Wait, .act.Keep, .act.Not { color: var(--ink-3); }
+.share { height: 4px; background: var(--line); border-radius: 4px; margin-top: 4px; max-width: 160px; } .share span { display: block; height: 100%; background: var(--lime); border-radius: 4px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.stage { background: var(--tile); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.stage h3 { margin: 0; font-size: 14px; } .stage .meta { font-size: 11.5px; color: var(--ink-3); margin: 2px 0 8px; }
+.pick { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); margin-top: 6px; cursor: pointer; border-left: 3px solid var(--good); }
+.pick.w { border-left-color: var(--bad); } .pick:hover { border-color: var(--lime); }
+.pick .lbl { font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--good); } .pick.w .lbl { color: var(--bad); }
+.pick .n { font-weight: 650; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; } .pick .v { margin-left: auto; text-align: right; font-weight: 750; font-size: 15px; } .pick .v small { display: block; font-size: 10px; color: var(--ink-3); font-weight: 600; }
+.fun .row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 100px 70px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.fun .row.worst { background: var(--bad-bg); margin: 0 -8px; padding: 8px; border-radius: 8px; border-bottom-color: transparent; }
+.fun .bar { height: 6px; background: var(--line); border-radius: 6px; } .fun .bar span { display: block; height: 100%; background: var(--lime); border-radius: 6px; }
+.fun .rate { font-weight: 700; font-size: 12.5px; } .fun .vol { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; } .fun .chg { text-align: right; }
+.note { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+.callout { background: var(--bad-bg); color: var(--bad); border-radius: 10px; padding: 9px 12px; font-size: 12.5px; margin-top: 10px; } .callout b { color: inherit; }
+.callout.info { background: var(--lime-2); color: var(--ink-2); }
+ul.plain { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 12.5px; } ul.plain li { margin: 3px 0; }
+.hero { display: flex; gap: 14px; align-items: flex-start; }
+.hero .pv { width: 96px; height: 96px; border-radius: 12px; background: var(--tile); border: 1px solid var(--line); overflow: hidden; flex: none; display: grid; place-items: center; color: var(--ink-3); font-size: 11px; }
+.hero .pv img { width: 100%; height: 100%; object-fit: cover; } .hero .pv img.logo { width: 24px; height: 24px; object-fit: contain; }
+.hero h2 { font-size: 16px; margin: 0 0 4px; } .hero .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; } .hero .meta { font-size: 12px; color: var(--ink-3); }
+.next { border-left: 4px solid var(--lime); background: var(--lime-2); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.loading { padding: 40px; text-align: center; color: var(--ink-3); }
+.err { background: var(--bad-bg); color: var(--bad); padding: 12px; border-radius: 10px; }
+.foot { font-size: 11px; color: var(--ink-3); margin-top: 6px; }
+.hb { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; align-items: center; font-size: 12px; padding: 4px 0; } .hb .b { height: 6px; background: var(--line); border-radius: 6px; } .hb .b span { display: block; height: 100%; background: var(--lime); border-radius: 6px; } .hb .k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart { position: relative; }
+svg.bc { display: block; width: 100%; overflow: visible; }
+svg.bc text { fill: var(--ink-3); font-size: 11px; font-weight: 500; font-family: inherit; }
+svg.bc .grid line { stroke: var(--line); stroke-dasharray: 2 4; }
+svg.bc rect.b { fill: var(--line); } svg.bc rect.b.hi { fill: var(--lime); } svg.bc rect.hit { fill: transparent; }
+svg.slope text { font-size: 12px; } svg.slope .sl:hover path { stroke-width: 4; }
+:root[data-theme="dark"] svg.slope text[fill="#0f172a"] { fill: var(--ink); }
+.btip { position: absolute; transform: translate(-50%, -100%); background: var(--ink); color: var(--card); font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 10px; white-space: nowrap; pointer-events: none; display: none; z-index: 5; }
+.btip small { display: block; font-weight: 400; opacity: .7; font-size: 11px; }
+@media (max-width: 760px) { .c-atc { display: none; } .nm { min-width: 0; } .nm .n, .nx { max-width: 250px; } .nx .why { display: none; } }
+@media (max-width: 560px) { .c-roas { display: none; } .fun .row { grid-template-columns: 96px minmax(0, 1fr) 80px; } .fun .chg { display: none; } }
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Loading Fabergé data…</div></div>
+<script>
+/*__CHARTS__*/
+</script>
+<script>
+(() => {
+'use strict';
+const LOGOS = "__LOGOS__";
+const DASHBOARD_URL = "__DASHBOARD_URL__";
+
+// ------------------------------------------------------------------ host bridge (MCP Apps, JSON-RPC over postMessage)
+let nextId = 1; const pending = new Map(); let hostCtx = {}; let hostCaps = {};
+const post = (msg) => window.parent.postMessage({ jsonrpc: '2.0', ...msg }, '*');
+const request = (method, params) => new Promise((resolve, reject) => { const id = nextId++; pending.set(id, { resolve, reject }); post({ id, method, params }); setTimeout(() => { if (pending.has(id)) { pending.delete(id); reject(new Error(`${method} timed out`)); } }, 120000); });
+const notify = (method, params) => post({ method, params });
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return;
+  const m = e.data; if (!m || m.jsonrpc !== '2.0') return;
+  if (m.id != null && pending.has(m.id) && !m.method) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.reject(new Error(m.error.message || 'Host error')) : p.resolve(m.result); return; }
+  switch (m.method) {
+    case 'ui/notifications/tool-input': S.args = m.params?.arguments || {}; return;
+    case 'ui/notifications/tool-result': return onResult(m.params || {});
+    case 'ui/notifications/tool-cancelled': return render('cancelled');
+    case 'ui/notifications/host-context-changed': hostCtx = { ...hostCtx, ...(m.params || {}) }; applyTheme(); return;
+    case 'ui/resource-teardown': if (m.id != null) post({ id: m.id, result: {} }); return;
+    case 'ping': if (m.id != null) post({ id: m.id, result: {} }); return;
+    default: if (m.id != null && m.method) post({ id: m.id, error: { code: -32601, message: 'Method not found' } });
+  }
+});
+function applyTheme() { document.documentElement.dataset.theme = hostCtx.theme === 'dark' ? 'dark' : 'light'; }
+let lastH = 0;
+const ro = new ResizeObserver(() => { const h = Math.ceil(document.documentElement.scrollHeight); if (Math.abs(h - lastH) > 2) { lastH = h; notify('ui/notifications/size-changed', { width: Math.ceil(document.documentElement.scrollWidth), height: h }); } });
+ro.observe(document.documentElement);
+
+async function callTool(name, args, replace = false) {
+  setBusy(true);
+  try {
+    const r = await request('tools/call', { name, arguments: args });
+    if (r?.isError) throw new Error(r.content?.[0]?.text || 'The tool returned an error.');
+    if (!replace) S.stack.push({ tool: S.tool, args: S.args, data: S.data, scroll: window.scrollY });
+    S.tool = name; S.args = args; S.data = r.structuredContent || JSON.parse(r.content?.[0]?.text || '{}');
+    render(); window.scrollTo(0, 0);
+  } catch (e) { toast(e.message); } finally { setBusy(false); }
+}
+const back = () => { const p = S.stack.pop(); if (!p) return; S.tool = p.tool; S.args = p.args; S.data = p.data; render(); window.scrollTo(0, p.scroll || 0); };
+const ask = (text) => request('ui/message', { role: 'user', content: { type: 'text', text } }).catch((e) => toast(e.message));
+const openLink = (url) => request('ui/open-link', { url }).catch(() => window.open(url, '_blank', 'noopener'));
+const fullscreen = () => request('ui/request-display-mode', { mode: hostCtx.displayMode === 'fullscreen' ? 'inline' : 'fullscreen' }).then((r) => { hostCtx.displayMode = r?.mode || hostCtx.displayMode; render(); }).catch(() => {});
+
+// ------------------------------------------------------------------ state + formatting
+const S = { tool: null, args: {}, data: null, stack: [], busy: false };
+const VIEW_OF = { get_data_status: 'status', get_performance_summary: 'summary', list_creatives: 'creatives', get_creative: 'creative', get_funnel: 'funnel', get_stage_winners: 'stages', get_group_performance: 'groups', compare_attribution_models: 'attribution', get_weekly_report: 'report' };
+const H = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const F = { spend: 'money', revenue: 'money', cpa: 'money', cpc: 'money2', cpm: 'money2', cpatc: 'money2', impressions: 'int', clicks: 'int', sessions: 'int', atc: 'int', checkouts: 'int', lpv: 'int', videoViews: 'int', reach: 'int', purchases: 'dec1', bookings: 'dec1', enquiries: 'dec1', ctr: 'pct', twRoas: 'roas', frequency: 'dec2' };
+const LBL = { spend: 'Spend', impressions: 'Impressions', clicks: 'Clicks', ctr: 'CTR', cpc: 'CPC', cpm: 'CPM', atc: 'Add to carts', purchases: 'Purchases', revenue: 'Revenue', twRoas: 'TW ROAS', sessions: 'Sessions', checkouts: 'Checkouts', cpa: 'Cost / purchase', bookings: 'Appointments', enquiries: 'Enquiries', lpv: 'Landing page views', videoViews: 'Video views', reach: 'Reach', frequency: 'Frequency' };
+const BETTER = { ctr: 'up', cpc: 'down', cpm: 'down', cpa: 'down', impressions: 'up', clicks: 'up', atc: 'up', purchases: 'up', revenue: 'up', twRoas: 'up', sessions: 'up', checkouts: 'up', bookings: 'up', enquiries: 'up', lpv: 'up', videoViews: 'up', reach: 'up' };
+const cur = currency();
+function currency() { return 'GBP'; }
+const nf = (o) => new Intl.NumberFormat('en-GB', o);
+function fmt(v, kind) {
+  if (v == null || v === '' || typeof v === 'string') return v == null || v === '' ? '–' : String(v);
+  if (!Number.isFinite(v)) return '–';
+  switch (kind) {
+    case 'money': return nf({ style: 'currency', currency: cur, maximumFractionDigits: Math.abs(v) < 100 && v !== 0 ? 2 : 0 }).format(v);
+    case 'money2': return nf({ style: 'currency', currency: cur, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+    case 'int': return Math.abs(v) >= 1e6 ? `${nf({ maximumFractionDigits: 2 }).format(v / 1e6)}M` : nf({ maximumFractionDigits: 0 }).format(v);
+    case 'dec1': return nf({ maximumFractionDigits: v < 10 && v % 1 ? 1 : 0 }).format(v);
+    case 'dec2': return nf({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+    case 'pct': return `${nf({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v * 100)}%`;
+    case 'pct0': return `${nf({ maximumFractionDigits: 0 }).format(v * 100)}%`;
+    case 'roas': return `${nf({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)}×`;
+    default: return nf({ maximumFractionDigits: 2 }).format(v);
+  }
+}
+const fm = (k, v) => fmt(v, F[k]);
+function pill(k, c) {
+  if (c == null) return '';
+  if (c === 'new') return '<span class="d new">new</span>';
+  const better = BETTER[k]; const good = better ? (better === 'up' ? c > 0 : c < 0) : null; const flat = Math.abs(c) < 0.5;
+  const cls = flat ? '' : good == null ? '' : good ? 'good' : 'bad';
+  return `<span class="d ${cls}">${flat ? '' : c > 0 ? '↑' : '↓'}${Math.abs(c) >= 999 ? '>999' : nf({ maximumFractionDigits: Math.abs(c) < 10 ? 1 : 0 }).format(Math.abs(c))}%</span>`;
+}
+const mval = (k, m) => (!m ? '–' : m.value == null ? `<span class="na" title="${H(m.missing || 'No data')}">No data</span>` : fm(k, m.value));
+const kpi = (k, m, label) => `<div class="kpi"><span>${H(label || LBL[k] || k)}</span><b>${mval(k, m)}</b>${m && m.value != null ? pill(k, m.change_pct) || '<span class="d">no comparison</span>' : `<span class="na">${H(m?.missing ? 'not reported' : '')}</span>`}</div>`;
+const chLogo = (ch) => `<img class="logo" alt="" src="${ch === 'Meta' ? LOGOS.meta : ch === 'YouTube' ? LOGOS.youtube : LOGOS.google}">`;
+const dShort = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const range = (a, b) => { const A = new Date(`${a}T00:00:00Z`); const B = new Date(`${b}T00:00:00Z`); return A.getUTCMonth() === B.getUTCMonth() && A.getUTCFullYear() === B.getUTCFullYear() ? `${A.getUTCDate()}–${dShort(b)} ${B.getUTCFullYear()}` : `${dShort(a)} – ${dShort(b)} ${B.getUTCFullYear()}`; };
+const actCls = (a) => String(a || '').split(/[ /]/)[0];
+const thumb = (c) => (c?.preview_image ? `<img src="${H(c.preview_image)}" alt="" onerror="this.outerHTML=chLogoSrc('${H(c.channel)}')">` : chLogo(c?.channel));
+window.chLogoSrc = (ch) => chLogo(ch);
+
+// ------------------------------------------------------------------ chrome
+const PERIODS = [['latest', 'Latest week'], ['last_4_weeks', '4 weeks'], ['last_8_weeks', '8 weeks'], ['all', 'All']];
+const TITLES = { status: 'Data status', summary: 'Performance summary', creatives: 'Creatives', creative: 'Creative', funnel: 'Impression to purchase', stages: 'Best and worst by funnel stage', groups: 'Performance by group', attribution: 'Cross-channel attribution', report: 'Weekly paid creative report' };
+function dashLink() {
+  const p = new URLSearchParams(); const a = S.args || {}; const per = { latest: 'latest', last_2_weeks: 'w2', last_4_weeks: 'w4', last_8_weeks: 'w8', all: 'all', custom: 'custom' }[a.period || 'latest'];
+  const view = { report: 'report', attribution: 'attribution', creatives: 'creatives', groups: 'creatives' }[VIEW_OF[S.tool]] || 'overview';
+  p.set('view', view); p.set('p', per); if (per === 'custom') { p.set('s', a.start); p.set('e', a.end); } p.set('c', a.compare || 'prev4');
+  if (VIEW_OF[S.tool] === 'creative' && S.data?.creative?.key) p.set('open', S.data.creative.key);
+  return `${DASHBOARD_URL}/#${p}`;
+}
+function head(sub) {
+  const d = S.data || {}; const v = VIEW_OF[S.tool]; const showPeriod = v !== 'status';
+  const per = d.period ? `${range(d.period.start, d.period.end)}${d.comparison ? ` · vs ${range(d.comparison.start, d.comparison.end)}` : ''}` : '';
+  const canFull = (hostCtx.availableDisplayModes || []).includes('fullscreen');
+  return `<div class="top"><div>${S.stack.length ? '<button class="btn" data-a="back">← Back</button> ' : ''}<h1 style="display:inline">${H(sub || TITLES[v] || 'Fabergé')}</h1><div class="sub">${H(per)}${d.attribution ? ` · TW ${H(d.attribution.triple_whale_model)}, ${H(String(d.attribution.window).replace('_', ' '))}` : ''}</div></div>
+    <div class="right"><span class="badge">● Sandbox data</span>${showPeriod ? `<span class="seg">${PERIODS.map(([k, l]) => `<button data-period="${k}" class="${(S.args?.period || 'latest') === k ? 'on' : ''}">${l}</button>`).join('')}</span>` : ''}
+    <button class="btn" data-a="dash" title="Open the same view in the full dashboard">Open dashboard ↗</button>${canFull ? `<button class="btn" data-a="full">${hostCtx.displayMode === 'fullscreen' ? 'Exit full screen' : 'Full screen'}</button>` : ''}</div></div>`;
+}
+const foot = () => `<div class="foot">${H(S.data?.label || 'Sandbox data')} · numbers are the dashboard's own</div>`;
+function setBusy(b) { S.busy = b; document.body.style.opacity = b ? '.6' : ''; document.body.style.pointerEvents = b ? 'none' : ''; }
+function toast(msg) { const el = document.createElement('div'); el.className = 'err'; el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9'; el.textContent = msg; document.body.appendChild(el); setTimeout(() => el.remove(), 5000); }
+
+// ------------------------------------------------------------------ views
+function creativeRow(c, extra = '', ns = null) {
+  return `<div class="nm"><div class="th">${thumb(c)}</div><div style="min-width:0"><div class="n" title="${H(c.name)}">${H(c.name)}</div><div class="i">${chLogo(c.channel)}${H(c.channel)} · ${H(c.stage)} · ${H(c.format || '')} · ID ${H(c.id)}${extra}</div>${ns ? `<div class="nx"><span class="act ${actCls(ns.action)}">${H(ns.action)}</span> · <span class="why" title="${H(ns.why)}">${H(ns.why)}</span></div>` : ''}</div></div>`;
+}
+const V = {
+  status(d) {
+    const s = d.sources || {};
+    return `${head()}<div class="kpis"><div class="kpi"><span>Latest complete week</span><b style="font-size:15px">${d.latest_complete_week ? range(d.latest_complete_week.start, d.latest_complete_week.end) : '–'}</b></div><div class="kpi"><span>Data</span><b style="font-size:15px">${range(d.data_start, d.data_through)}</b></div><div class="kpi"><span>Creatives</span><b>${d.creatives}</b></div><div class="kpi"><span>Complete weeks</span><b>${d.complete_weeks}</b></div></div>
+    <div class="card" style="margin-top:12px"><h2>Sources</h2><div class="tw"><table><thead><tr><th class="l">API</th><th class="l">Status</th><th class="l">Does not report</th></tr></thead><tbody>
+      ${[['Meta', 'meta', 'meta'], ['Google Ads', 'google_ads', 'google'], ['Triple Whale', 'triple_whale', 'tw'], ['GA4', 'ga4', 'ga4']].map(([n, k, st]) => { const ok = Object.entries(d.api_status || {}).filter(([a]) => a.startsWith(st === 'google' ? 'google' : st)).every(([, v]) => v === 'ok'); return `<tr><td class="l"><b>${n}</b></td><td class="l"><span class="tag ${ok ? 'good' : 'bad'}">${ok ? 'answering' : 'error'}</span></td><td class="l">${H((s[k]?.does_not_report || []).join(', ') || '—')}</td></tr>`; }).join('')}
+    </tbody></table></div><ul class="plain">${(d.limits || []).map((l) => `<li>${H(l)}</li>`).join('')}</ul></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-tool="get_weekly_report">Open the weekly report</button><button class="btn" data-tool="get_performance_summary">Performance summary</button><button class="btn" data-tool="list_creatives">All creatives</button></div>${foot()}`;
+  },
+  summary(d) {
+    const t = d.totals || {}; const max = Math.max(...(d.channels || []).map((c) => c.spend.value || 0), 1);
+    return `${head()}<div class="kpis">${['spend', 'impressions', 'clicks', 'ctr', 'atc', 'twRoas', 'sessions', 'purchases'].map((k) => kpi(k, t[k])).join('')}</div>
+    <div class="card" style="margin-top:12px"><div class="ch"><div><h2>Spend by channel</h2><div class="cs">${d.creatives} creatives ran · ${d.active_now} active now · ${d.need_attention} need attention</div></div><div class="right"><button class="btn" data-tool="get_group_performance" data-args='{"group_by":"channel"}'>By group</button><button class="btn pri" data-tool="list_creatives">See creatives</button></div></div>
+    <div class="tw"><table><thead><tr><th class="l">Channel</th><th>Spend</th><th>Impressions</th><th>CTR</th><th>Add to carts</th><th>TW ROAS</th></tr></thead><tbody>
+    ${(d.channels || []).map((c) => `<tr class="click" data-tool="list_creatives" data-args='${H(JSON.stringify({ channels: [c.channel] }))}'><td class="l"><b>${chLogo(c.channel)} ${H(c.channel)}</b><small>${c.creatives} creatives · ${fmt(c.share_of_spend, 'pct0')} of spend</small><div class="share"><span style="width:${(c.spend.value / max) * 100}%"></span></div></td>${['spend', 'impressions', 'ctr', 'atc', 'twRoas'].map((k) => `<td>${mval(k, c[k])}${pill(k, c[k]?.change_pct)}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>${d.comparison?.note ? `<div class="note">${H(d.comparison.note)}</div>` : ''}</div>${foot()}`;
+  },
+  creatives(d) {
+    const sorts = [['spend', 'Spend'], ['ctr', 'CTR'], ['atc', 'Add to carts'], ['twRoas', 'TW ROAS'], ['cpm', 'CPM']];
+    return `${head()}<div class="card"><div class="ch"><div><h2>${d.total_matching} creatives</h2><div class="cs">one row per Meta ad, Google ad or PMax asset group · names repeat, so the ID is shown · click a row for detail</div></div><div class="right"><span class="seg">${sorts.map(([k, l]) => `<button data-sort="${k}" class="${d.sorted_by === k ? 'on' : ''}">${l}</button>`).join('')}</span></div></div>
+    <div class="tw"><table><thead><tr><th class="l">Creative</th><th>Spend</th><th>CTR</th><th class="c-atc">Add to carts</th><th class="c-roas">TW ROAS</th></tr></thead><tbody>
+    ${(d.creatives || []).map((c) => `<tr class="click" data-open="${H(c.id)}"><td class="l">${creativeRow(c, (c.flags || []).filter((f) => /^(Fatigue|No orders)/.test(f)).map((f) => ` <span class="tag ${/^Fatigue/.test(f) ? 'warn' : 'bad'}" title="${H(f)}">${H(f.split(':')[0])}</span>`).join(''), c.next_step)}</td>${['spend', 'ctr', 'atc', 'twRoas'].map((k) => `<td class="${{ atc: 'c-atc', twRoas: 'c-roas' }[k] || ''}">${mval(k, c.metrics[k])}${pill(k, c.metrics[k]?.change_pct)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="5" class="l">No creatives match.</td></tr>'}
+    </tbody></table></div>${d.total_matching > (d.creatives || []).length ? `<div class="note">Showing ${d.creatives.length} of ${d.total_matching}. <a href="#" data-more>Show more</a></div>` : ''}</div>${foot()}`;
+  },
+  creative(d) {
+    const c = d.creative || {}; const m = d.metrics || {}; const ns = d.next_step || {};
+    const src = d.three_sources || {}; const cell = (o, k) => (o && typeof o === 'object' ? (typeof o[k] === 'string' ? `<span class="na">${H(o[k])}</span>` : fmt(o[k], k === 'spend' || k === 'revenue' ? 'money' : 'dec1')) : `<span class="na">${H(o || '–')}</span>`);
+    return `${head(c.name)}<div class="card"><div class="hero"><div class="pv">${c.preview_image ? `<img src="${H(c.preview_image)}" alt="" onerror="this.remove()">` : `<div style="text-align:center">${chLogo(c.channel)}<div style="margin-top:4px">${H(c.format || '')}</div></div>`}</div><div style="min-width:0"><div class="tags"><span class="tag">${chLogo(c.channel)} ${H(c.channel)}</span><span class="tag blue">${H(c.stage)}</span><span class="tag">${H(c.format)}</span><span class="tag ${/ACTIVE|ENABLED/.test(c.status) ? 'good' : ''}">${H(c.status)}</span>${(d.flags || []).map((f) => `<span class="tag ${/^Fatigue/.test(f) ? 'warn' : /^No orders/.test(f) ? 'bad' : ''}" title="${H(f)}">${H(f.split(':')[0])}</span>`).join('')}</div>
+      <div class="meta">ID <b>${H(c.id)}</b> · ${H(c.campaign)}${c.ad_set_or_ad_group ? ` · ${H(c.ad_set_or_ad_group)}` : ''}${c.first_day ? ` · ran ${dShort(c.first_day)} – ${dShort(c.last_day)}` : ''}</div><div class="meta">${H(c.stage_reason || '')}${c.featured_product ? ` · features ${H(c.featured_product)}` : ''}</div></div></div>
+      <div class="next" style="margin-top:12px"><span class="act ${actCls(ns.action)}">${H(ns.action || '')}</span> · ${H(ns.why || '')}</div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="ask">Ask Claude about this creative</button><button class="btn" data-a="dash">Open in dashboard ↗</button></div></div>
+    <div class="kpis">${['spend', 'impressions', 'clicks', 'ctr', 'cpm', 'atc', 'purchases', 'twRoas'].map((k) => kpi(k, m[k])).join('')}</div>
+    <div class="card" style="margin-top:12px"><div class="ch"><div><h2>By week</h2><div class="cs">blue = selected period</div></div><div class="right"><span class="seg" id="wk">${[['spend', 'Spend'], ['clicks', 'Clicks'], ['ctr', 'CTR'], ['tw_revenue', 'TW revenue']].map(([k, l], i) => `<button data-wk="${k}" class="${i === 0 ? 'on' : ''}">${l}</button>`).join('')}</span></div></div><div class="chart" id="wchart"></div></div>
+    <div class="grid2"><div class="card"><h2>Same creative, three sources</h2><div class="tw"><table><thead><tr><th class="l"></th><th>Platform</th><th>Triple Whale</th><th>GA4</th></tr></thead><tbody>
+      <tr><td class="l">Spend</td><td>${cell(src.platform, 'spend')}</td><td>${cell(src.triple_whale, 'spend')}</td><td>–</td></tr>
+      <tr><td class="l">Add to carts</td><td>${cell(src.platform, 'add_to_carts')}</td><td>${cell(src.triple_whale, 'add_to_carts')}</td><td>${cell(src.ga4, 'add_to_carts')}</td></tr>
+      <tr><td class="l">Purchases / orders</td><td>${cell(src.platform, 'purchases')}</td><td>${cell(src.triple_whale, 'orders')}</td><td>${cell(src.ga4, 'purchases')}</td></tr>
+      <tr><td class="l">Revenue</td><td>${cell(src.platform, 'revenue')}</td><td>${cell(src.triple_whale, 'revenue')}</td><td>${cell(src.ga4, 'revenue')}</td></tr></tbody></table></div></div>
+      ${d.meta_breakdowns?.placements?.length ? `<div class="card"><h2>Placements</h2><div class="cs">spend in the period</div>${hb(d.meta_breakdowns.placements.map((p) => [p.placement.replace(/_/g, ' '), p.spend]))}</div>` : ''}</div>${foot()}`;
+  },
+  funnel(d) { return `${head()}${funnelCard(d)}${foot()}`; },
+  stages(d) { return `${head()}<div class="card"><div class="cs">${H(d.rule || '')}</div>${stagesGrid(d.stages)}</div>${foot()}`; },
+  groups(d) {
+    const by = d.grouped_by; const max = Math.max(...(d.groups || []).map((g) => g.metrics.spend.value || 0), 1);
+    return `${head()}<div class="card"><div class="ch"><span class="seg">${['channel', 'campaign', 'stage', 'format', 'market'].map((k) => `<button data-group="${k}" class="${by === k ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span></div>
+    <div class="tw"><table><thead><tr><th class="l">${H(by)}</th><th>Spend</th><th>CTR</th><th>CPC</th><th>Add to carts</th><th>TW ROAS</th></tr></thead><tbody>
+    ${(d.groups || []).map((g) => { const name = g[by]; const filt = { channel: 'channels', stage: 'stages', format: 'formats', market: 'markets' }[by]; const args = filt ? { [filt]: [name] } : { search: name }; return `<tr class="click" data-tool="list_creatives" data-args='${H(JSON.stringify(args))}'><td class="l"><b>${by === 'channel' ? chLogo(name) + ' ' : ''}${H(name)}</b><small>${g.creatives} creatives · ${g.active_now} active · ${fmt(g.share_of_spend, 'pct0')} of spend</small><div class="share"><span style="width:${(g.metrics.spend.value / max) * 100}%"></span></div></td>${['spend', 'ctr', 'cpc', 'atc', 'twRoas'].map((k) => `<td>${mval(k, g.metrics[k])}${pill(k, g.metrics[k]?.change_pct)}</td>`).join('')}</tr>`; }).join('')}
+    </tbody></table></div></div>${foot()}`;
+  },
+  attribution(d) {
+    const ROLE = { Opener: 'blue', Closer: 'good', Balanced: '', 'Too few orders': '' };
+    return `${head()}<div class="card"><h2>How Triple Whale credits the same orders</h2><div class="cs">a channel with more First Click than Last Click credit opens journeys; the reverse closes them</div><div class="chart" id="slope"></div>
+    <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Channel</th><th class="l">Role</th>${d.models.map((m) => `<th>${H(m)}</th>`).join('')}</tr></thead><tbody>
+    ${d.channels.map((c) => `<tr><td class="l"><b>${chLogo(c.channel)} ${H(c.channel)}</b></td><td class="l"><span class="tag ${ROLE[c.role] || ''}">${H(c.role)}</span></td>${d.models.map((m) => `<td>${fmt(c.by_model[m].orders, 'dec1')}<small>${c.by_model[m].share_of_orders == null ? '–' : fmt(c.by_model[m].share_of_orders, 'pct0')} · ${fmt(c.by_model[m].revenue, 'money')}</small></td>`).join('')}</tr>`).join('')}
+    <tr><td class="l"><b>All channels</b></td><td></td>${d.models.map((m) => `<td><b>${fmt(d.totals[m].orders, 'dec1')}</b><small>${fmt(d.totals[m].revenue, 'money')}</small></td>`).join('')}</tr></tbody></table></div>
+    ${(d.notes || []).map((n) => `<div class="callout info">${H(n)}</div>`).join('')}</div>${foot()}`;
+  },
+  report(d) {
+    const g = d.at_a_glance || {};
+    return `${head()}<div class="kpis">${['spend', 'impressions', 'ctr', 'atc', 'twRoas'].map((k) => kpi(k, g[k])).join('')}<div class="kpi"><span>TW orders</span><b>${fmt(g.triple_whale_orders, 'dec1')}</b><span class="d">${fmt(g.triple_whale_revenue, 'money')}</span></div></div>
+    <div class="card" style="margin-top:12px"><h2>By funnel stage</h2><div class="cs">each stage judged on its own goal · ranked with ≥100 clicks and ≥£100 spend</div>${stagesGrid(d.by_funnel_stage)}</div>
+    ${funnelCard(d.funnel, true)}
+    <div class="card"><h2>By channel</h2><div class="tw"><table><thead><tr><th class="l">Channel</th><th>Spend</th><th>Impressions</th><th>CTR</th><th>CPC</th><th>Add to carts</th><th>TW ROAS</th></tr></thead><tbody>${(d.by_channel || []).map((c) => `<tr class="click" data-tool="list_creatives" data-args='${H(JSON.stringify({ channels: [c.channel] }))}'><td class="l"><b>${chLogo(c.channel)} ${H(c.channel)}</b><small>${c.creatives} creatives</small></td>${['spend', 'impressions', 'ctr', 'cpc', 'atc', 'twRoas'].map((k) => `<td>${mval(k, c.metrics[k])}${pill(k, c.metrics[k]?.change_pct)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>Recommendations</h2><div class="cs">fixed rules, each with its reason · click a creative for detail</div>${(d.recommendations || []).map((r) => `<div style="margin-top:10px"><span class="act ${actCls(r.action)}" style="font-size:13px">${H(r.action)}</span> <span class="tag">${r.count}</span> <span class="cs">${H(r.meaning)}</span><div class="tw"><table><tbody>${r.creatives.slice(0, 6).map((c) => `<tr class="click" data-open="${H(c.id)}"><td class="l">${creativeRow(c)}</td><td>${fmt(c.spend, 'money')}</td><td class="l ns"><small class="why" title="${H(c.why)}">${H(c.why)}</small></td></tr>`).join('')}</tbody></table></div>${r.count > 6 ? `<div class="note">+ ${r.count - 6} more in the dashboard</div>` : ''}</div>`).join('')}</div>
+    <div class="card"><h2>Attribution check</h2><div class="cs">the same ads as Meta / Google, Triple Whale and GA4 see them</div><div class="tw"><table><thead><tr><th class="l">Platform</th><th>Spend (platform)</th><th>Spend (TW)</th><th>Purchases (platform)</th><th>Orders (TW)</th><th>Revenue (TW)</th><th>Purchases (GA4)</th></tr></thead><tbody>${(d.attribution_check || []).map((a) => `<tr><td class="l"><b>${H(a.platform)}</b></td><td>${fmt(a.spend_platform, 'money')}</td><td>${fmt(a.spend_triple_whale, 'money')}</td><td>${typeof a.purchases_platform === 'string' ? `<span class="na">${H(a.purchases_platform)}</span>` : fmt(a.purchases_platform, 'dec1')}</td><td>${fmt(a.orders_triple_whale, 'dec1')}</td><td>${fmt(a.revenue_triple_whale, 'money')}</td><td>${fmt(a.purchases_ga4, 'dec1')}</td></tr>`).join('')}</tbody></table></div><ul class="plain">${(d.limits || []).map((l) => `<li>${H(l)}</li>`).join('')}</ul></div>${foot()}`;
+  },
+};
+function hb(items) { const max = Math.max(...items.map((x) => x[1] || 0), 1); return items.map(([k, v]) => `<div class="hb"><div><div class="k" title="${H(k)}">${H(k)}</div><div class="b"><span style="width:${(v / max) * 100}%"></span></div></div><div style="text-align:right;font-weight:650">${fmt(v, 'money')}</div></div>`).join(''); }
+function stagesGrid(stages) {
+  const pick = (x, w, s) => (x ? `<div class="pick ${w ? 'w' : ''}" data-open="${H(x.id)}"><div style="min-width:0"><div class="lbl">${w ? 'WEAKEST' : 'STRONGEST'}</div><div class="n" title="${H(x.name)}">${H(x.name)}</div><div class="cs" style="margin:0">${chLogo(x.channel)} ${H(x.channel)} · ${fmt(x.spend, 'money')} spend</div></div><div class="v">${s.judged_on === 'CPM' ? fmt(x.value, 'money2') : s.judged_on === 'CTR' ? fmt(x.value, 'pct') : fmt(x.value, 'roas')}<small>${H(s.judged_on)}</small></div></div>` : '');
+  return `<div class="grid2">${(stages || []).map((s) => `<div class="stage"><h3>${H(s.stage)} <span class="tag blue">${H(s.judged_on)} · ${H(s.better_when)} is better</span></h3><div class="meta">${s.creatives} creatives · ${s.ranked} ranked · ${fmt(s.spend, 'money')} spend${s.median != null ? ` · median ${s.judged_on === 'CPM' ? fmt(s.median, 'money2') : s.judged_on === 'CTR' ? fmt(s.median, 'pct') : fmt(s.median, 'roas')}` : ''}</div>${s.strongest ? pick(s.strongest, false, s) + pick(s.weakest, true, s) : '<div class="cs">Not enough data to rank yet.</div>'}${s.note ? `<div class="note">${H(s.note)}</div>` : ''}</div>`).join('')}</div>`;
+}
+function funnelCard(f, inReport) {
+  if (!f) return '';
+  const steps = f.steps || []; const worst = steps.findIndex((s) => f.largest_drop && s.step === f.largest_drop.to);
+  return `<div class="card"><h2>From impression to purchase</h2><div class="cs">site numbers from ${H(f.site_numbers_from)} · change = step rate against the comparison</div><div class="fun">
+    ${steps.map((s, j) => `<div class="row ${j === worst ? 'worst' : ''}"><div><b>${H(s.step)}</b>${s.rate_from_step && j && s.rate_from_step !== steps[j - 1].step ? `<small class="cs" style="display:block;margin:0">from ${H(s.rate_from_step.toLowerCase())}</small>` : ''}</div><div>${j === 0 ? '<span class="cs">starting volume</span>' : s.step_rate == null ? `<span class="cs" title="${H(s.missing || '')}">No data</span>` : `<div class="rate">${fmt(s.step_rate, 'pct')}</div><div class="bar"><span style="width:${Math.max(1, Math.min(100, s.step_rate * 100))}%"></span></div>`}</div><div class="vol">${s.volume == null ? '–' : fmt(s.volume, s.step === 'Purchases' ? 'dec1' : 'int')}</div><div class="chg">${s.step_rate_change_pct == null ? '<span class="cs">—</span>' : pill('ctr', s.step_rate_change_pct)}</div></div>`).join('')}
+  </div>${f.largest_drop ? `<div class="callout"><b>Largest drop</b> · only ${fmt(f.largest_drop.step_rate, 'pct')} of ${H(f.largest_drop.from.toLowerCase())} reached ${H(f.largest_drop.to.toLowerCase())}.</div>` : ''}
+  ${steps.filter((s) => s.coverage).map((s) => `<div class="note">${H(s.step)}: ${H(f.site_numbers_from)} covers ${fmt(s.coverage.share_of_spend_covered, 'pct0')} of spend (${H(String(s.coverage.why || '').replace(/\.$/, '').toLowerCase())}).</div>`).join('')}
+  <div class="kpis" style="margin-top:10px"><div class="kpi"><span>Revenue (Triple Whale)</span><b>${fmt(f.triple_whale_revenue, 'money')}</b></div><div class="kpi"><span>Ad spend</span><b>${fmt(f.spend, 'money')}</b></div><div class="kpi"><span>TW ROAS</span><b>${f.tw_roas == null ? '–' : fmt(f.tw_roas, 'roas')}</b></div></div>${inReport ? '' : `<div class="note">${H(f.rule || '')}</div>`}</div>`;
+}
+
+// ------------------------------------------------------------------ render + events
+function render(state) {
+  const app = document.getElementById('app');
+  if (state === 'cancelled') { app.innerHTML = '<div class="loading">Cancelled.</div>'; return; }
+  if (!S.data) { app.innerHTML = '<div class="loading">Loading Fabergé data…</div>'; return; }
+  if (S.data.__error) { app.innerHTML = `<div class="err">${H(S.data.__error)}</div>`; return; }
+  const v = VIEW_OF[S.tool] || VIEW_OF[S.data.view] || guess(S.data);
+  if (!S.tool) S.tool = Object.keys(VIEW_OF).find((k) => VIEW_OF[k] === v);
+  try { app.innerHTML = V[v] ? V[v](S.data) : `<pre>${H(JSON.stringify(S.data, null, 2))}</pre>`; } catch (e) { app.innerHTML = `<div class="err">Could not draw this result: ${H(e.message)}</div>`; return; }
+  if (v === 'creative') drawWeekly('spend');
+  if (v === 'attribution') drawSlope();
+}
+function guess(d) { if (d.creative) return 'creative'; if (d.at_a_glance) return 'report'; if (d.creatives && d.total_matching != null) return 'creatives'; if (d.grouped_by) return 'groups'; if (d.models) return 'attribution'; if (d.stages) return 'stages'; if (d.steps) return 'funnel'; if (d.totals) return 'summary'; if (d.api_status) return 'status'; return null; }
+function drawWeekly(k) {
+  const el = document.getElementById('wchart'); if (!el) return; const w = S.data.weekly || [];
+  const f = { spend: 'money', clicks: 'int', ctr: 'pct', tw_revenue: 'money' }[k];
+  barChart(el, w.map((x) => ({ label: dShort(x.week_start), tipLabel: `Week of ${dShort(x.week_start)}`, v: x[k], hi: x.in_period })), { fmt: (v) => fmt(v, f), fmtAxis: (v) => fmt(v, f === 'pct' ? 'pct' : f === 'money' ? 'money' : 'int'), height: 180 });
+}
+function drawSlope() {
+  const el = document.getElementById('slope'); const d = S.data; if (!el) return;
+  const cols = d.models.filter((m) => d.totals[m].orders > 0); if (!cols.length) { el.innerHTML = '<div class="cs">No Triple Whale orders in this selection under any model.</div>'; return; }
+  const COL = { Meta: '#2b4a7e', 'Performance Max': '#c2410c', 'Demand Gen': '#15803d', Shopping: '#a16207', YouTube: '#be123c', Search: '#0f766e' };
+  slope(el, { columns: cols, divider: cols.indexOf('Total Impact'), height: 260, series: d.channels.filter((c) => cols.some((m) => c.by_model[m].orders > 0)).map((c) => ({ name: c.channel, color: COL[c.channel] || '#475569', values: cols.map((m) => c.by_model[m].share_of_orders || 0) })) });
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-a],[data-tool],[data-open],[data-period],[data-sort],[data-group],[data-wk],[data-more]'); if (!t || S.busy) return;
+  e.preventDefault();
+  const base = { ...S.args }; delete base.id;
+  if (t.dataset.a === 'back') return back();
+  if (t.dataset.a === 'dash') return openLink(dashLink());
+  if (t.dataset.a === 'full') return fullscreen();
+  if (t.dataset.a === 'ask') { const c = S.data.creative; return ask(`Using the Fabergé dashboard tools, explain the "${S.data.next_step?.action}" call for creative ${c.id} (${c.name}, ${c.channel}, ${c.stage}) in ${range(S.data.period.start, S.data.period.end)}, and what I should do next.`); }
+  if (t.dataset.wk) { document.querySelectorAll('[data-wk]').forEach((b) => b.classList.toggle('on', b === t)); return drawWeekly(t.dataset.wk); }
+  if (t.dataset.period) { if ((S.args.period || 'latest') === t.dataset.period) return; const a = { ...S.args, period: t.dataset.period }; delete a.start; delete a.end; return callTool(S.tool, a, true); }
+  if (t.dataset.sort) return callTool('list_creatives', { ...base, sort_by: t.dataset.sort }, true);
+  if (t.dataset.group) return callTool('get_group_performance', { ...pickPeriod(base), group_by: t.dataset.group }, true);
+  if (t.dataset.more != null) return callTool('list_creatives', { ...base, limit: Math.min(100, (S.args.limit || 20) + 30) }, true);
+  if (t.dataset.open) return callTool('get_creative', { ...pickPeriod(base), id: t.dataset.open });
+  if (t.dataset.tool) return callTool(t.dataset.tool, { ...pickPeriod(base), ...(t.dataset.args ? JSON.parse(t.dataset.args) : {}) });
+});
+function pickPeriod(a) { const o = {}; for (const k of ['period', 'start', 'end', 'compare', 'site_source', 'attribution_model', 'attribution_window']) if (a[k] != null) o[k] = a[k]; return o; }
+function onResult(r) {
+  if (r.isError) { S.data = { __error: r.content?.[0]?.text || 'The tool returned an error.' }; return render(); }
+  let d = r.structuredContent; if (!d) { try { d = JSON.parse(r.content?.[0]?.text || '{}'); } catch { d = { __error: 'Unreadable result.' }; } }
+  S.data = d; if (d.view && VIEW_OF[d.view]) S.tool = d.view; S.stack = []; render();
+}
+
+// ------------------------------------------------------------------ handshake
+applyTheme();
+request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'faberge-dashboard-app', version: '1.0.0' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } })
+  .then((r) => { hostCtx = r?.hostContext || {}; hostCaps = r?.hostCapabilities || {}; if (hostCtx.toolInfo?.tool?.name) S.tool = hostCtx.toolInfo.tool.name; applyTheme(); notify('ui/notifications/initialized', {}); render(); })
+  .catch(() => render());
+})();
+</script>
+</body>
+</html>
