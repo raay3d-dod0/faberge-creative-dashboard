@@ -103,7 +103,8 @@ function writeHash() {
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1)); const g = (k, d) => p.get(k) || d;
   S.page = VIEWS.some((v) => v[0] === p.get('view')) ? p.get('view') : 'overview'; S.level = g('lvl', 'creatives');
-  S.period = g('p', 'latest'); S.start = p.get('s'); S.end = p.get('e'); S.cmp = g('c', 'prev4'); S.cs = p.get('cs'); S.ce = p.get('ce');
+  const isoD = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v ? v : null); // dates from the link are only taken if they are real dates
+  S.period = g('p', 'latest'); S.start = isoD(p.get('s')); S.end = isoD(p.get('e')); S.cmp = ['prev4', 'prev', 'custom', 'none'].includes(p.get('c')) ? p.get('c') : 'prev4'; S.cs = isoD(p.get('cs')); S.ce = isoD(p.get('ce'));
   for (const [k, key] of [['ch', 'channels'], ['st', 'stages'], ['cp', 'campaigns'], ['mk', 'markets'], ['fm', 'formats']]) if (p.get(k)) S[key] = new Set(p.get(k).split('~'));
   S.status = g('ss', 'delivered'); S.q = g('q', ''); S.source = g('src', 'tw'); S.model = p.get('m'); S.window = p.get('w'); S.open = p.get('open'); if (METRIC[p.get('k')]) S.chart = p.get('k');
 }
@@ -252,7 +253,7 @@ function popCmp() {
   const cs = S.cs || addDays(cur.start, -28); const ce = S.ce || addDays(cur.start, -1);
   return `<div class="pop right">${o('prev4', 'Previous 4 weeks', 'weekly average')}${o('prev', 'Previous period', 'same length')}${o('none', 'No comparison')}
     <div class="mi ${S.cmp === 'custom' ? 'on' : ''}" style="cursor:default;display:block">Custom dates<small>any period with data, for example the same week last month</small>
-      <div class="cmpdates"><input type="date" id="cmp-s" value="${cs < i.dataStart ? i.dataStart : cs}" min="${i.dataStart}" max="${i.dataThrough}"><span>to</span><input type="date" id="cmp-e" value="${ce > i.dataThrough ? i.dataThrough : ce}" min="${i.dataStart}" max="${i.dataThrough}"><button class="btn sm lime" data-cmpapply>Compare</button></div><div class="smsg bad" id="cmp-err" style="display:none"></div></div>
+      <div class="cmpdates"><input type="date" id="cmp-s" value="${esc(cs < i.dataStart ? i.dataStart : cs)}" min="${esc(i.dataStart)}" max="${esc(i.dataThrough)}"><span>to</span><input type="date" id="cmp-e" value="${esc(ce > i.dataThrough ? i.dataThrough : ce)}" min="${esc(i.dataStart)}" max="${esc(i.dataThrough)}"><button class="btn sm lime" data-cmpapply>Compare</button></div><div class="smsg bad" id="cmp-err" style="display:none"></div></div>
     <p>When the periods differ in length, totals are compared per week; rates (CTR, ROAS) as they are.</p></div>`;
 }
 function popAttr() {
