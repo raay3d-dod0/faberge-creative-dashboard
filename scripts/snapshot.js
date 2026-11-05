@@ -1,14 +1,30 @@
 // Builds dashboard.html: the whole dashboard as ONE static file that opens from disk with no server and no internet.
 // It freezes the numbers the dashboard would ask the server for (every preset period, every single week, both
 // comparison options, the default Triple Whale model) and answers the page's requests from that frozen copy.
-// Usage: npm start (in another terminal), then: npm run snapshot   [optional: BASE_URL=http://localhost:3000]
+// Opening the file calls no API: preview images are saved next to it (dashboard_files/) and the font is inside it.
+// Usage: npm run snapshot   (keys in .env; it reads the sandbox fresh, then writes dashboard.html + dashboard_files/)
+//        BASE_URL=http://localhost:3000 npm run snapshot   uses an already-running dashboard instead.
 import fs from 'node:fs';
 import path from 'node:path';
+import http from 'node:http';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { config } from '../src/config.js';
+import { handler, refreshAndStore } from '../src/app.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = process.env.BASE_URL || `http://localhost:${config.port}`;
+let BASE = process.env.BASE_URL;
+let server;
+if (!BASE) {
+  // Run the dashboard's own code in this process: read the sandbox now (all four APIs), then ask it like the page does.
+  console.log('Reading the sandbox (Meta, Google Ads, Triple Whale, GA4)…');
+  const r = await refreshAndStore({ reason: 'snapshot' });
+  if (!r.ok) console.log(`Fresh read did not complete (${r.error || r.skipped || 'see above'}); using the last complete stored copy.`);
+  server = http.createServer(handler);
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  BASE = `http://127.0.0.1:${server.address().port}`;
+}
+const FILES = path.join(root, 'dashboard_files');
 const LIVE = 'https://faberge-creative-dashboard.vercel.app';
 const OUT = path.join(root, 'dashboard.html');
 
@@ -60,6 +76,38 @@ log(`daily for ${info.creatives.length} creatives`);
 
 const DATA = { info: { ...info, mcpPublic: true, aiEnabled: false, snapshot: true }, numbers, weekly, attribution, breakdowns, daily, live: LIVE, madeAt: new Date().toISOString() };
 
+// ---- preview images: saved next to the file, so opening it never calls the sandbox
+fs.rmSync(FILES, { recursive: true, force: true }); fs.mkdirSync(path.join(FILES, 'previews'), { recursive: true });
+let dataJson = JSON.stringify(DATA);
+const remote = [...new Set(dataJson.match(/https?:\/\/[^"\s\\]+/g) || [])].filter((u) => { try { const h = new URL(u).host; return h === new URL(config.hosts.meta).host || /ytimg|fbcdn|googleusercontent|gstatic/.test(h); } catch { return false; } });
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg' };
+const local = new Map(); let bytes = 0, failed = 0;
+for (let i = 0; i < remote.length; i += 8) {
+  await Promise.all(remote.slice(i, i + 8).map(async (u) => {
+    try {
+      const r = await fetch(u); const type = (r.headers.get('content-type') || '').split(';')[0];
+      if (!r.ok || !EXT[type]) throw new Error(`${r.status} ${type}`);
+      const buf = Buffer.from(await r.arrayBuffer()); bytes += buf.length;
+      const name = `previews/${crypto.createHash('sha1').update(u).digest('hex').slice(0, 16)}.${EXT[type]}`;
+      fs.writeFileSync(path.join(FILES, name), buf); local.set(u, `dashboard_files/${name}`);
+    } catch { failed++; local.set(u, ''); } // an empty preview shows the dashboard's own placeholder
+  }));
+}
+for (const [u, f] of local) dataJson = dataJson.split(JSON.stringify(u).slice(1, -1)).join(f);
+log(`${local.size - failed} preview images saved to dashboard_files/ (${(bytes / 1e6).toFixed(1)} MB)${failed ? `, ${failed} could not be read` : ''}`);
+
+// ---- the Inter font, inside the file (latin + latin-ext only)
+let fontCss = '';
+try {
+  const css = await (await fetch('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36' } })).text();
+  for (const block of css.split('/* ').slice(1)) {
+    if (!/^latin(-ext)? \*\//.test(block)) continue;
+    const url = block.match(/url\((https:[^)]+\.woff2)\)/)?.[1]; if (!url) continue;
+    const b64 = Buffer.from(await (await fetch(url)).arrayBuffer()).toString('base64');
+    fontCss += block.slice(block.indexOf('@font-face')).replace(url, `data:font/woff2;base64,${b64}`) + '\n';
+  }
+} catch (e) { log(`font not embedded (${e.message}); the page falls back to the system font`); }
+
 // ---- one inline script from the ES modules (they only use named imports/exports between themselves)
 const js = (f) => fs.readFileSync(path.join(root, 'public/js', f), 'utf8');
 const logo = (f, type) => `data:${type};base64,${fs.readFileSync(path.join(root, 'public/logos', f)).toString('base64')}`;
@@ -77,13 +125,15 @@ const css = swapLogos(fs.readFileSync(path.join(root, 'public/styles.css'), 'utf
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 
 let html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-html = html.replace('<link rel="stylesheet" href="/styles.css" />', () => `<style>\n${css}\n</style>`);
+html = html.replace(/\s*<link rel="preconnect"[^>]*>\s*<link href="https:\/\/fonts\.googleapis\.com[^>]*>/, '');
+html = html.replace('<link rel="stylesheet" href="/styles.css" />', () => `<style>\n${fontCss}${css}\n</style>`);
 html = html.replace(/\s*<script type="module" src="\/js\/app.js"><\/script>\s*<script type="module" src="\/js\/tour.js"><\/script>/, () => `
-  <script id="snapshot-data" type="application/json">${safe(JSON.stringify(DATA))}</script>
+  <script id="snapshot-data" type="application/json">${safe(dataJson)}</script>
   <script>${safe(shim)}</script>
   <script type="module">${safe(bundle)}</script>`);
 html = html.replace('<title>Fabergé · Creative dashboard — Sandbox data</title>', `<title>Fabergé · Creative dashboard (snapshot, data through ${dataThrough}) — Sandbox data</title>`);
-if (/src="\/js\/|href="\/styles\.css"/.test(html)) throw new Error('index.html changed: the snapshot builder could not inline the scripts');
-html = `<!-- Sandbox data. Static snapshot of the Fabergé creative dashboard, data through ${dataThrough}, made ${DATA.madeAt}. Open this file in a browser; no server or internet needed. Live version: ${LIVE} -->\n${html}`;
+if (/src="\/js\/|href="\/styles\.css"|fonts\.googleapis/.test(html)) throw new Error('index.html changed: the snapshot builder could not inline the scripts or the font');
+html = `<!-- Sandbox data. Static snapshot of the Fabergé creative dashboard, data through ${dataThrough}, made ${DATA.madeAt}. Open this file in a browser; it calls no API (previews are in dashboard_files/). Live version: ${LIVE} -->\n${html}`;
 fs.writeFileSync(OUT, html);
 log(`wrote ${path.relative(root, OUT)} (${(html.length / 1e6).toFixed(1)} MB)`);
+if (server) { server.close(); process.exit(0); }

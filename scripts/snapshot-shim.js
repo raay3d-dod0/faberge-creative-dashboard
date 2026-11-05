@@ -4,8 +4,7 @@
   var DATA = JSON.parse(document.getElementById('snapshot-data').textContent);
   window.__SNAPSHOT_LIVE = DATA.live;
   var info = DATA.info, M = info.defaultModel.model, W = info.defaultModel.window;
-  var NOT_HERE = 'This snapshot holds every preset period (last week, any single week, last 2, 4 or 8 weeks, all data) with the ' + M + ' model, ' + W.replace('_', ' ') + ' window. For typed-in dates or other attribution models, open the live dashboard: ' + DATA.live;
-  var realFetch = window.fetch.bind(window);
+  var NOT_HERE = 'This snapshot holds the ' + M + ' model, ' + W.replace('_', ' ') + ' window (the default). Other Triple Whale models and windows need the live dashboard: ' + DATA.live;
   function reply(body, status) { return Promise.resolve(new Response(JSON.stringify(body), { status: status || 200, headers: { 'Content-Type': 'application/json' } })); }
   function addDays(s, n) { return new Date(Date.parse(s + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
   function clamp(s, e) { if (s < info.dataStart) s = info.dataStart; if (e > info.dataThrough) e = info.dataThrough; if (s > e) s = e; return { start: s, end: e }; }
@@ -25,17 +24,30 @@
     });
     return out;
   }
+  // Any period, including typed-in dates: the same sums the server makes (src/report.js periodNumbers), from the frozen
+  // daily numbers. Meta reach is kept for the preset periods only, because Meta counts unique people per exact period.
+  function sumRange(rows, s, e) { var o = {}; (rows || []).forEach(function (row) { if (row.d < s || row.d > e) return; for (var m in row) if (m !== 'd') o[m] = (o[m] || 0) + row[m]; }); return o; }
+  function numbersFor(s, e) {
+    var k = s + '|' + e; if (DATA.numbers[k]) return DATA.numbers[k];
+    var r = clamp(s, e), rows = {};
+    Object.keys(DATA.daily).forEach(function (key) {
+      var d = DATA.daily[key], p = sumRange(d.p, r.start, r.end), t = sumRange(d.tw, r.start, r.end), g = sumRange(d.ga, r.start, r.end);
+      if (!Object.keys(p).length && !Object.keys(t).length && !Object.keys(g).length) return;
+      rows[key] = { p: p, tw: t, ga: g, reach: null };
+    });
+    return { range: r, rows: rows };
+  }
   window.fetch = function (input, init) {
     var url = new URL(typeof input === 'string' ? input : input.url, 'http://snapshot.local/');
-    if (url.host !== 'snapshot.local') return realFetch(input, init);
+    if (url.host !== 'snapshot.local') return reply({ error: 'This static snapshot calls no outside service.' }, 403); // opening the file must not call any API
     var p = url.pathname, q = Object.fromEntries(url.searchParams), method = (init && init.method) || 'GET';
     var otherModel = (q.model && q.model !== M) || (q.window && q.window !== W);
-    if (p === '/mcp' || p.indexOf('/mcp/') === 0) return realFetch(DATA.live + p, init); // the Connect AI test checks the live link
+    if (p === '/mcp' || p.indexOf('/mcp/') === 0) return reply({ error: 'The static snapshot calls no service; test the link from the live dashboard.' }, 403);
     if (p === '/healthz') return reply({ ok: true, dataThrough: info.dataThrough, builtAt: info.builtAt, snapshot: true });
     if (p === '/api/info') return reply(info);
     if (p === '/api/numbers') {
-      var cur = DATA.numbers[q.start + '|' + q.end], cmp = q.cstart ? DATA.numbers[q.cstart + '|' + q.cend] : null;
-      if (otherModel || !cur || (q.cstart && !cmp)) return reply({ error: NOT_HERE }, 404);
+      if (otherModel) return reply({ error: NOT_HERE }, 404);
+      var cur = numbersFor(q.start, q.end), cmp = q.cstart ? numbersFor(q.cstart, q.cend) : null;
       return reply({ builtAt: info.builtAt, model: M, window: W, current: cur, compare: cmp });
     }
     if (p === '/api/weekly') return otherModel ? reply({ error: NOT_HERE }, 404) : reply(DATA.weekly);

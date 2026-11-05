@@ -18,11 +18,13 @@ A working tool that shows every Meta and Google Ads creative for Fabergé in one
 
 ## For the judges
 
+> **Which HTML file to open:** [`dashboard.html`](dashboard.html), in the repository root (with `dashboard_files/` beside it). It needs no server and calls no API. The hosted link below is the same tool, live.
+
 | Deliverable | Where |
 |---|---|
 | 🟢 **The tool (hosted)** | [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app), no login. Run it yourself: [Run it](#run-it) |
 | 🧭 **Guided tour (60 s)** | [faberge-creative-dashboard.vercel.app/#tour](https://faberge-creative-dashboard.vercel.app/#tour): seven steps over the real screens; also the **Take the tour** button in the top bar |
-| 📄 **Dashboard snapshot (static HTML)** | [`dashboard.html`](dashboard.html): the whole dashboard in one file. Download it and open it in a browser: no server, no install, no internet needed. Every preset period, every single week, both comparisons, the creatives, the weekly report and attribution, frozen from the same data as the live site (Sandbox data) |
+| 📄 **Dashboard for the judges (static)** | **Open [`dashboard.html`](dashboard.html) in a browser** (keep the [`dashboard_files/`](dashboard_files) folder next to it: it holds the preview images). It calls no API. Clickable like the tool: every period (presets, any single week, or typed-in dates), filters, comparisons, the creatives, weekly report and attribution, with the new week (26 Oct – 1 Nov) included. Made by `npm run snapshot` from the sandbox; numbers identical to the tool. Sandbox data |
 | 🎬 **Video (81 s)** | In the repo: [`docs/video.mp4`](docs/video.mp4) (1080p, 20 MB) · also on YouTube: [youtu.be/lgh_o7oj1Nw](https://youtu.be/lgh_o7oj1Nw) |
 | 🗺️ **Diagram** | [`docs/diagram.png`](docs/diagram.png) (also [below](#how-it-works)) |
 | 🤖 **How I worked with AI** | [`AI.md`](AI.md) |
@@ -107,7 +109,7 @@ cp .env.example .env      # then paste your own sandbox keys into .env (never co
 npm start                 # http://localhost:3000
 npm run verify            # (second terminal) checks the dashboard's totals against the APIs
 npm run verify:deep       # 159 deeper checks: channels, every attribution model, funnel, GA4, daily/weekly, comparisons
-npm run snapshot          # rebuilds dashboard.html, the static one-file copy of the dashboard, from the running server
+npm run snapshot          # reads the sandbox now and writes dashboard.html + dashboard_files/ (the static dashboard for the judges)
 ```
 
 Settings (in `.env` or as environment variables, or from the **Settings** page in the tool, which tests a new key against the API before saving it): `META_TOKEN`, `GOOGLE_TOKEN`, `GOOGLE_DEV_TOKEN`, `TW_KEY` (required); `META_ACCOUNT`, `GOOGLE_CUSTOMER`, `GOOGLE_MANAGER`, `TW_SHOP`, `GA4_PROPERTY`, `SANDBOX_BASE` (default `https://api.aimk.tech`), `PORT`, `REFRESH_EVERY_MINUTES` (default 60). Keys stay on the server and are never sent to the browser.
@@ -188,7 +190,7 @@ src/classify.js  channel, funnel stage (with the reason), format, market, produc
 src/report.js  numbers for any period, weekly series, breakdowns
 src/app.js     JSON API + static files     src/server.js  local server     api/index.js  Vercel entry
 public/        the dashboard (plain HTML, CSS and JavaScript modules; no build step)
-dashboard.html the static snapshot: the same dashboard with its data frozen inside, opens from disk (built by scripts/snapshot.js)
+dashboard.html the static dashboard for the judges (data frozen inside; previews in dashboard_files/) · scripts/snapshot.js + snapshot-shim.js build it
 scripts/verify.js · verify-deep.js  check the dashboard against the APIs
 mcp/tools.js   the MCP tools     mcp/protocol.js  MCP messages     mcp/stdio.js  local MCP server     mcp/app.html · ui.js  interactive view (MCP Apps)     scripts/mcp-check.js  checks it
 docs/          diagram.png (+ .html source) · video.mp4 · banner.png · screens/

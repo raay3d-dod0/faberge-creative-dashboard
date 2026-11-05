@@ -831,6 +831,7 @@ document.addEventListener('click', async (e) => {
   if ((x = t.closest('[data-copy]'))) { const txt = x.dataset.copy; const was = x.textContent; try { await navigator.clipboard.writeText(txt); x.textContent = 'Copied'; } catch { x.textContent = 'Select and copy'; } setTimeout(() => { x.textContent = was; }, 1600); return; }
   if ((x = t.closest('[data-ctab]'))) { connectTab = x.dataset.ctab; render(); return; }
   if ((x = t.closest('[data-mcptest]'))) {
+    if (window.__SNAPSHOT_LIVE) { $('#mcp-test').innerHTML = `This static snapshot calls no service. Paste the link into your AI app, or test it on the <a href="${esc(window.__SNAPSHOT_LIVE)}/#view=connect" target="_blank" rel="noopener">live dashboard</a>.`; return; }
     const out = $('#mcp-test'); x.disabled = true; out.textContent = 'Testing…'; out.className = 'muted small';
     const rpc = async (method, params) => { const r = await fetch('/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }) }); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error?.message || j.error || r.statusText); return j.result; };
     try {

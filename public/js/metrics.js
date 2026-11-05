@@ -73,8 +73,9 @@ export function creativeValues(c, row, source, info) {
     videoViews: p.videoViews || 0,
   };
   if (c.platform === 'Meta') {
-    v.reach = row?.reach ? row.reach.reach : (imp ? NA('Reach not returned for this period.') : 0);
-    v.frequency = row?.reach ? row.reach.frequency : (imp ? NA('Reach not returned for this period.') : null);
+    const noReach = globalThis.__SNAPSHOT_LIVE ? 'In this static snapshot Meta reach is kept for the preset periods only: Meta counts unique people for each exact period. Pick a preset, or use the live dashboard.' : 'Reach not returned for this period.';
+    v.reach = row?.reach ? row.reach.reach : (imp ? NA(noReach) : 0);
+    v.frequency = row?.reach ? row.reach.frequency : (imp ? NA(noReach) : null);
   } else {
     v.reach = NA('Google Ads does not report reach per ad.');
     v.frequency = NA('Google Ads does not report frequency per ad.');
