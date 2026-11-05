@@ -93,7 +93,7 @@ function info(s) {
   return {
     label: s.label, builtAt: s.builtAt, timezone: s.timezone, currency: s.currency, dataStart: s.dataStart, dataThrough: s.dataThrough,
     accountToday: s.accountToday, weeks: s.weeks, channels: s.channels, stages: s.stages, twModels: s.twModels, defaultModel: DEFAULT_MODEL,
-    status: s.status, sources: s.sources, lastError, incomplete: s.incomplete || null, refreshMinutes: process.env.VERCEL ? 60 : config.refreshMinutes, storage: storageName(), aiEnabled: !!(ai.enabled && ai.provider), aiProvider: ai.provider || null,
+    status: s.status, sources: s.sources, lastError, incomplete: s.incomplete || null, refreshMinutes: process.env.VERCEL ? 60 : config.refreshMinutes, storage: storageName(), aiEnabled: !!(ai.enabled && ai.provider), aiProvider: ai.provider || null, mcpPublic: process.env.MCP_PUBLIC === '1',
     creatives: [...s.creatives.values()],
   };
 }
@@ -110,7 +110,10 @@ async function mcpHttp(req, res, u) {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase());
   const want = process.env.MCP_TOKEN || '';
   const given = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || decodeURIComponent(u.pathname.slice('/mcp/'.length));
-  if (want ? !sameToken(given, want) : !local) { res.writeHead(401, { 'Content-Type': 'application/json', 'WWW-Authenticate': 'Bearer' }); return res.end(JSON.stringify({ error: want ? 'MCP token required.' : 'Set MCP_TOKEN to use the MCP endpoint on a hosted deployment.' })); }
+  // MCP_PUBLIC=1 opens /mcp to anyone (read-only, the same sandbox data the public dashboard shows), so judges can paste the link
+  // from the Connect AI page; a token is then optional. Custom lookups stay capped per hour, so it cannot drive the APIs.
+  const open = process.env.MCP_PUBLIC === '1';
+  if (!open && (want ? !sameToken(given, want) : !local)) { res.writeHead(401, { 'Content-Type': 'application/json', 'WWW-Authenticate': 'Bearer' }); return res.end(JSON.stringify({ error: want ? 'MCP token required.' : 'Set MCP_TOKEN to use the MCP endpoint on a hosted deployment.' })); }
   const origin = req.headers.origin;
   if (origin) { let oh = ''; try { oh = new URL(origin).host; } catch { /* bad origin */ } if (oh !== req.headers.host && !allowedHosts().has(oh.replace(/:\d+$/, '').toLowerCase())) return send(res, 403, { error: 'Origin not allowed.' }); }
   if (req.method === 'GET' || req.method === 'DELETE') { res.writeHead(405, { Allow: 'POST' }); return res.end(); }

@@ -16,7 +16,7 @@ const S = {
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CH_COLOR = { Meta: '#1e4ed8', 'Performance Max': '#e0761a', 'Demand Gen': '#1b8f5a', Shopping: '#c99a00', YouTube: '#d9304f', Search: '#2f7d32' };
-const VIEWS = [['overview', 'Overview'], ['creatives', 'Creatives'], ['report', 'Weekly report'], ['attribution', 'Attribution'], ['data', 'Data'], ['settings', 'Settings']];
+const VIEWS = [['overview', 'Overview'], ['creatives', 'Creatives'], ['report', 'Weekly report'], ['attribution', 'Attribution'], ['data', 'Data'], ['connect', 'Connect AI'], ['settings', 'Settings']];
 const LEVELS = [['creatives', 'Creatives'], ['campaigns', 'Campaigns'], ['channels', 'Channels'], ['stages', 'Funnel stages'], ['markets', 'Markets'], ['formats', 'Formats']];
 const COLSETS = {
   key: ['spend', 'impressions', 'clicks', 'ctr', 'atc', 'purchases', 'revenue', 'twRoas'],
@@ -49,6 +49,7 @@ const RAIL = {
   creatives: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
   report: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   attribution: '<circle cx="8" cy="12" r="4.5"/><circle cx="16" cy="12" r="4.5"/>',
+  connect: '<path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/>',
   data: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
 };
@@ -733,6 +734,35 @@ async function drawAttrModels(list) {
 }
 
 // ================================================================ data & definitions
+/** Connect AI: how anyone (judges included) adds the read-only MCP server to ChatGPT, Claude, Claude Code, Codex or another MCP app. */
+let connectTab = 'chatgpt';
+function renderConnect() {
+  const url = `${location.origin}/mcp`; const pub = !!S.info.mcpPublic || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const code = (txt, label = 'Copy') => `<div class="codebox"><pre>${esc(txt)}</pre><button class="btn sm" data-copy="${esc(txt)}">${label}</button></div>`;
+  const TABS = [
+    ['chatgpt', 'ChatGPT', `<ol class="steps"><li>Open <b>Settings → Apps &amp; Connectors → Advanced settings</b> and switch on <b>Developer mode</b> (needed for custom connectors).</li><li>Back in <b>Apps &amp; Connectors</b>, click <b>Create</b>.</li><li>Name it <b>Fabergé dashboard</b>, paste the link above as the <b>MCP server URL</b>, choose <b>No authentication</b>, tick that you trust it, and click <b>Create</b>. It should list 10 tools.</li><li>Start a new chat, turn the connector on from the <b>+</b> menu, and ask a question below.</li></ol>`],
+    ['claude', 'Claude', `<ol class="steps"><li>In Claude (web or desktop app), open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>.</li><li>Name it <b>Fabergé dashboard</b>, paste the link above as the URL, and click <b>Add</b>.</li><li>In a chat, turn it on from the tools menu and ask a question below.</li></ol>`],
+    ['claudecode', 'Claude Code', `<p class="prose small">Run this in a terminal, then start Claude Code:</p>${code(`claude mcp add --transport http faberge-dashboard ${url}`)}`],
+    ['codex', 'Codex', `<p class="prose small">Add this to <code>~/.codex/config.toml</code>, then open a new Codex chat:</p>${code(`[mcp_servers.faberge-dashboard]\nurl = "${url}"`)}`],
+    ['other', 'Other apps', `<p class="prose small">Cursor, VS Code, Windsurf and most MCP apps accept a server entry like this in their MCP settings:</p>${code(JSON.stringify({ mcpServers: { 'faberge-dashboard': { url } } }, null, 2))}`],
+  ];
+  const ASK = ['What is the latest complete week in the Fabergé data, and how did spend change against the 4 weeks before?', 'Which creatives have the best click-through rate this week? Show me.', 'Which conversion creatives spent over £1,000 with no Triple Whale orders?', 'Show me the attribution chart for the last 4 weeks.', 'Show me the full weekly report.'];
+  $('#app').innerHTML = `${head('Connect AI', 'Ask ChatGPT or Claude about this data, from your own AI app · read-only · Sandbox data', true)}
+    <div class="connectwrap"><section class="card"><div class="ch"><div><h3>1 · Copy the link</h3><div class="sub">the dashboard's MCP server: the same numbers as these screens, read-only</div></div></div>
+      ${pub ? `${code(url, 'Copy link')}<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="btn sm lime" data-mcptest>Test connection</button><span class="muted small" id="mcp-test">Checks the link answers and lists its tools.</span></div>`
+        : '<p class="prose small">This deployment keeps its MCP link private (no <code>MCP_PUBLIC=1</code>). Ask the owner for a connection link.</p>'}</section>
+    <section class="card"><div class="ch"><div><h3>2 · Add it to your AI app</h3><div class="sub">pick yours; menu names can differ slightly between app versions</div></div></div>
+      <div class="seg-tabs">${TABS.map(([k, l]) => `<button class="${connectTab === k ? 'on' : ''}" data-ctab="${k}">${l}</button>`).join('')}</div>
+      <div class="ctab">${(TABS.find(([k]) => k === connectTab) || TABS[0])[2]}</div></section>
+    <section class="card"><div class="ch"><div><h3>3 · Ask</h3><div class="sub">answers come as text with the dashboard's numbers; say “show me” to open a clickable panel in the chat (in apps that support MCP Apps)</div></div></div>
+      <div class="asks">${ASK.map((q) => `<div class="ask"><span>${esc(q)}</span><button class="btn sm" data-copy="${esc(q)}">Copy</button></div>`).join('')}</div></section>
+    <section class="card"><div class="ch"><h3>What it can and cannot do</h3></div><ul class="prose-list">
+      <li>Ten read-only tools: data status, performance summary, creatives, one creative, funnel, best and worst per stage, groups, attribution models, the weekly report, and <b>show_panel</b> for the interactive panel.</li>
+      <li>It reads the same stored data as this dashboard, so the numbers match; where data is missing, it says why instead of guessing.</li>
+      <li>It cannot change anything in Meta, Google Ads, Triple Whale or GA4, and it never sees or returns API keys.</li>
+      <li>All numbers are synthetic sandbox data, not real Fabergé results.</li></ul></section></div>`;
+  bind();
+}
 function renderData() {
   const i = S.info; const g = i.sources.ga4.match || {};
   const Y = '<span class="tag good">Yes</span>'; const N = (w) => `<span class="tag" ${w ? `data-tip="${esc(w)}"` : ''}>No</span>`; const rep = (s, k) => i.sources[s].reports.includes(k);
@@ -800,6 +830,18 @@ document.addEventListener('click', async (e) => {
     try { await api('/api/settings/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); setMsg = { ai: { ok: true, text: body.provider ? 'Provider answered. Saved.' : 'Saved.' } }; SET = null; S.info = await api('/api/info'); }
     catch (err) { setMsg = { ai: { ok: false, text: err.message } }; }
     render(); return;
+  }
+  if ((x = t.closest('[data-copy]'))) { const txt = x.dataset.copy; const was = x.textContent; try { await navigator.clipboard.writeText(txt); x.textContent = 'Copied'; } catch { x.textContent = 'Select and copy'; } setTimeout(() => { x.textContent = was; }, 1600); return; }
+  if ((x = t.closest('[data-ctab]'))) { connectTab = x.dataset.ctab; render(); return; }
+  if ((x = t.closest('[data-mcptest]'))) {
+    const out = $('#mcp-test'); x.disabled = true; out.textContent = 'Testing…'; out.className = 'muted small';
+    const rpc = async (method, params) => { const r = await fetch('/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }) }); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error?.message || j.error || r.statusText); return j.result; };
+    try {
+      const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'connect-page', version: '1' } });
+      const tools = (await rpc('tools/list')).tools; const st = (await rpc('tools/call', { name: 'get_data_status', arguments: {} })).structuredContent;
+      out.innerHTML = `<b style="color:var(--good, #15803d)">Connected.</b> ${esc(init.serverInfo.name)} answered with ${tools.length} tools; latest complete week ${esc(range(st.latest_complete_week.start, st.latest_complete_week.end))}.`;
+    } catch (err) { out.innerHTML = `<b style="color:#b91c1c">Not reachable:</b> ${esc(err.message)}`; }
+    x.disabled = false; return;
   }
   if ((x = t.closest('[data-aigen]'))) { aiRun(x, render); return; }
   if ((x = t.closest('[data-aiclear]'))) { delete AI_OUT[x.dataset.aiclear]; render(); return; }
@@ -913,7 +955,7 @@ document.addEventListener('mouseover', (e) => {
 function render() {
   if (!S.nums) return;
   const y = window.scrollY;
-  ({ overview: renderOverview, creatives: renderCreatives, report: renderReport, attribution: renderAttribution, data: renderData, settings: renderSettings }[S.page] || renderOverview)();
+  ({ overview: renderOverview, creatives: renderCreatives, report: renderReport, attribution: renderAttribution, data: renderData, connect: renderConnect, settings: renderSettings }[S.page] || renderOverview)();
   const ab = $('#alertbtn'); ab.querySelector('.pop')?.remove(); if (pop === 'alerts') ab.insertAdjacentHTML('beforeend', alertsPop(filtered().map((c) => ({ c, v: vals(c) }))));
   window.scrollTo(0, y);
 }

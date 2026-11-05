@@ -74,13 +74,16 @@ The repo deploys to Vercel as it is: `api/index.js` sends every path through the
 | Variable | Needed | What it is |
 |---|---|---|
 | `META_TOKEN`, `GOOGLE_TOKEN`, `GOOGLE_DEV_TOKEN`, `TW_KEY` | yes | the sandbox keys from the brief |
-| `MCP_TOKEN` | for hosted MCP | a long random string (`openssl rand -hex 24`); protects `/mcp` |
+| `MCP_PUBLIC` | for the Connect AI page | `1` opens `/mcp` to anyone (read-only); leave empty to require `MCP_TOKEN` |
+| `MCP_TOKEN` | for a private MCP link | a long random string (`openssl rand -hex 24`); required for `/mcp` unless `MCP_PUBLIC=1` |
 | `CRON_SECRET` | for the hourly refresh | a long random string; also add it as a GitHub Actions secret of the same name |
 | Blob store | for stored data | Storage → Create → Blob → **Private**, connected to the project (adds `BLOB_STORE_ID`) |
 | `META_ACCOUNT`, `GOOGLE_CUSTOMER`, `GOOGLE_MANAGER`, `TW_SHOP`, `GA4_PROPERTY` | no | default to the sandbox IDs in `.env.example` |
 | `ALLOWED_HOSTS`, `SETTINGS_TOKEN`, `AI_*` | no | only to allow Settings changes or the AI summary on the hosted site |
 
 On Vercel the file system is read-only, so the Settings page shows the keys but cannot save them: change them in Vercel and redeploy. Without `ALLOWED_HOSTS`, the hosted Settings page and AI summary refuse changes, which is the safe default.
+
+**Connect AI page.** The dashboard has a **Connect AI** page (in the top menu) that anyone can open: it shows the MCP link with a Copy button, a **Test connection** button, step-by-step instructions for ChatGPT, Claude, Claude Code, Codex and other MCP apps, and example questions to paste. On the live site the link is `https://faberge-creative-dashboard.vercel.app/mcp`, open without a token because `MCP_PUBLIC=1` is set: the tools are read-only and serve the same sandbox data as the public dashboard, and custom lookups stay capped per hour.
 
 **MCP from a hosted deployment.** The same ten tools answer at `https://<your-deployment>/mcp`. Clients send `Authorization: Bearer <MCP_TOKEN>`; for connector screens that only take a URL (Claude and ChatGPT custom connectors), use `https://<your-deployment>/mcp/<MCP_TOKEN>` and keep that URL private. It speaks Streamable HTTP with JSON responses and no sessions, so it works on serverless.
 
