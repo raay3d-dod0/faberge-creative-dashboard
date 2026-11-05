@@ -309,7 +309,7 @@ ul.plain { margin: 0; padding-left: 18px; line-height: 1.7; font-size: 13px; }
 .spendcard .mini { display: flex; flex-direction: column; justify-content: center; padding: 16px 16px; } .spendcard .mini .v { font-size: 20px; font-weight: 700; margin: 8px 0 4px; } .spendcard .mini .l { font-size: 12.5px; } .spendcard .mini .s { font-size: 12px; font-weight: 600; color: var(--ink-2); }
 
 /* platform marks */
-.plogo { width: 18px; height: 18px; flex: none; display: inline-block; vertical-align: -4px; }
+.plogo { width: 18px; height: 18px; flex: none; display: inline-block; vertical-align: -4px; object-fit: contain; }
 .mini .l .plogo, .spendcard .mini .l .plogo { width: 24px; height: 24px; }
 .nm .i .plogo, .tp .i .plogo { width: 18px; height: 18px; }
 .spendcard .mini .l { font-size: 14px; font-weight: 700; gap: 8px; color: var(--ink); }
