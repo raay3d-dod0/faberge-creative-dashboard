@@ -36,7 +36,7 @@ Layout: a rounded app frame with an icon rail on the left and a pill menu on top
 | Show the new week on Thursday without code changes | Dates, weeks, campaigns and ads are all read from the APIs. The server re-reads them every 10 minutes; the open page picks up new data within a minute. |
 | Their weekly report | **Weekly report** tab: exact dates and time zone, summary, by platform / stage / market / campaign, per-creative table, fatigue watch, suggested next steps, attribution check, limitations. Print to PDF or download CSV. |
 | Which creatives work, at which stage, where people drop off | **Funnel** tab (impression → click → session → add to cart → checkout → purchase, by channel, stage and format) and stage-aware rankings in the report. |
-| Triple Whale vs Meta and Google | **Attribution** tab. Choose any Triple Whale model and window. |
+| Triple Whale vs Meta and Google | **Attribution** tab. Choose any Triple Whale model and window. Cross-channel block: the same orders under First Click, Linear, Triple Attribution, Last Click and Total Impact side by side, credit-shift bars per model, and an opener / closer / balanced role per channel; says plainly when the models agree (single-touch orders) or the sample is too small. |
 
 ## How the numbers are built
 

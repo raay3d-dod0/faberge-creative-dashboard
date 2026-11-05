@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config, missingKeys } from './config.js';
 import { buildSnapshot, DEFAULT_MODEL } from './store.js';
-import { periodNumbers, weekly, breakdowns, dailyTotals } from './report.js';
+import { periodNumbers, weekly, breakdowns, dailyTotals, attributionModels } from './report.js';
 import { settingsView, saveConnection, testConnection, saveAi, summary as aiSummary, ai } from './settings.js';
 import crypto from 'node:crypto';
 const sameToken = (a, b) => { const x = Buffer.from(String(a || '')); const y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -104,6 +104,7 @@ export async function handler(req, res) {
         } catch (e) { return send(res, 400, { error: String(e.message || e).replace(/sk-[A-Za-z0-9_-]{6,}/g, 'sk-***') }); }
       }
       if (u.pathname === '/api/breakdowns') return send(res, 200, await breakdowns(snap, q.start, q.end));
+      if (u.pathname === '/api/attribution-models') return send(res, 200, await attributionModels(snap, q.start, q.end, window));
       return send(res, 404, { error: 'Not found' });
     }
     // static files

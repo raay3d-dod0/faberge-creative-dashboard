@@ -148,3 +148,18 @@ export async function dailyTotals(snap, start, end, keys, model, window) {
   }
   return out;
 }
+
+/** Orders and revenue per creative under several Triple Whale models for one period, so models can sit side by side. */
+export const ATTR_MODELS = ['First Click', 'Linear Paid', 'Triple Attribution', 'Last Click', 'Total Impact'];
+export async function attributionModels(snap, start, end, window = DEFAULT_MODEL.window) {
+  const r = clampRange(snap, start, end);
+  const models = ATTR_MODELS.filter((m) => snap.twModels.some((x) => x.model === m && x.window === window));
+  const maps = await Promise.all(models.map((m) => twMap(snap, m, window)));
+  const out = {};
+  for (const key of snap.creatives.keys()) {
+    const row = {};
+    models.forEach((m, i) => { const t = sumRange(maps[i].get(key), r.start, r.end); if (t.orders || t.revenue) row[m] = { orders: t.orders || 0, revenue: t.revenue || 0 }; });
+    if (Object.keys(row).length) out[key] = row;
+  }
+  return { range: r, window, models, rows: out };
+}
