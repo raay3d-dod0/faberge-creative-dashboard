@@ -19,6 +19,7 @@ h1{font-weight:800;font-size:32px;letter-spacing:-.02em;margin:0}
 .grp{font-size:12px;font-weight:700;color:var(--ink3);margin:2px 0 8px;display:flex;align-items:center;gap:8px}
 .grp:after{content:"";flex:1;height:1px;background:var(--line)}
 .mcp{border:1.5px solid var(--accent);background:var(--accent2)}
+.store{border:1.5px solid #1b8f5a;background:#ecfdf3}.store b{color:#14532d}.store b.in{display:inline;font-size:14px}.store .tag{color:#14532d;border-color:#b7e4c7}
 .mcp b{color:var(--accent)}
 .box span.tag{display:inline-block;line-height:1.5;font-size:11px;font-weight:700;color:var(--accent);background:#fff;border:1px solid #c9d6e8;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 .ai{position:absolute;left:48px;right:48px;bottom:24px;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 16px;line-height:1.45}
@@ -38,10 +39,10 @@ h1{font-weight:800;font-size:32px;letter-spacing:-.02em;margin:0}
 </div>
 <div class="arrow" style="left:398px">→</div>
 
-<div class="col c2"><div class="ct">2 · What the tool calculates (Node server)</div>
-<div class="box"><b>Join</b><span>One row per creative: Meta ad ID · Google ad ID · PMax asset group ID. Triple Whale joins on the same IDs; GA4 on creative ID, or ad name + UTM campaign (shared names are never guessed).</span></div>
-<div class="box"><b>Label</b><span>Channel · funnel stage (campaign name → objective → bidding, with the reason) · format · market · product · audience (TOF / BOF)</span></div>
-<div class="box"><b>Period maths</b><span>"Data through" = the account's yesterday (Europe/London); Mon–Sun weeks. Sums per period, ratios recomputed from sums, reach asked from Meta per period. Comparison sums scaled to the period length; ads that stopped stay in the baseline; funnel rates only over ads that report both steps.</span></div>
+<div class="col c2"><div class="ct">2 · Read once an hour, stored, then calculated</div>
+<div class="box store"><b>Stored copy <span class="tag">hourly refresh</span></b><span>One scheduled job reads the four APIs and saves the result (private Vercel Blob; a local file when run locally). Every page and AI chat reads this copy. <b class="in">Why:</b> no rate limits (one caller, not every user) · any number of users at no extra API cost · bigger analyses run on stored history with no new calls. A refresh with a source missing is never saved.</span></div>
+<div class="box"><b>Join and label</b><span>One row per creative (Meta ad ID · Google ad ID · PMax asset group ID); Triple Whale on the same IDs, GA4 on creative ID or ad name + UTM campaign. Channel · funnel stage with its reason · format · market · product.</span></div>
+<div class="box"><b>Period maths</b><span>"Data through" = the account's yesterday (Europe/London); Mon–Sun weeks. Ratios recomputed from sums; reach asked from Meta per period. Comparison sums scaled to the period length; stopped ads stay in the baseline; funnel rates only over ads reporting both steps.</span></div>
 <div class="box rule"><b>Fixed rules (no AI)</b><span>Small-sample flags · fatigue (CTR vs its own best + frequency) · strongest / weakest within each funnel stage · next step with its reason · attribution gaps · data-quality notes</span></div>
 <div class="box chk"><b>Checks against the raw APIs</b><span><b style="display:inline;font-size:14px">npm run verify</b> 39 account-level totals · <b style="display:inline;font-size:14px">verify:deep</b> 159 more (every channel, all 5 Triple Whale models, funnel, GA4, reach, daily and weekly series) · <b style="display:inline;font-size:14px">mcp:check</b> 45 (Claude's answers = the dashboard, plus the interactive view). All match.</span></div>
 </div>
@@ -52,9 +53,9 @@ h1{font-weight:800;font-size:32px;letter-spacing:-.02em;margin:0}
 <div class="box"><b>Weekly report</b><span>Fabergé's request: dates, summary, by platform / stage / market / campaign, recommendations by action, fatigue, attribution check, limits · PDF · CSV</span></div>
 <div class="box"><b>Overview &amp; Creatives</b><span>Spend by channel, chart mixing up to 3 metrics, funnel with step rates, best and worst per stage, one row per creative (ID, never merged), insights panel per creative</span></div>
 <div class="box"><b>Attribution · Data · Settings</b><span>Credit moving between channels across 5 Triple Whale models · sources and definitions · key replacement with a live test</span></div>
-<div class="grp">Claude, through MCP</div>
+<div class="grp">Claude and ChatGPT, through MCP</div>
 <div class="box mcp"><b>MCP server <span class="tag">local + hosted</span></b><span>9 read-only data tools on the same code as the screens (status, summary, creatives, one creative, funnel, stage winners, groups, attribution, weekly report) answer in text. A 10th, show_panel, opens an interactive panel in the chat only when the AI judges it's wanted (MCP Apps): just the list, creative or chart being discussed, clickable. Local from Claude Desktop, Claude Code or Codex; hosted at /mcp with a token for Claude and ChatGPT connectors.</span></div>
 </div>
 
-<div class="ai"><b>Where AI is used:</b> to build the tool (Claude Code wrote and checked the code). Every number, summary line and suggestion in the tool is a visible rule over the data. <b>Optional:</b> "Summarise with AI" sends one section's figures to a provider the marketer chooses (off until set in Settings), and the MCP server lets Claude answer questions from the same numbers.</div>
+<div class="ai"><b>Where AI is used:</b> to build the tool (Claude Code wrote and checked the code). Every number, summary line and suggestion in the tool is a visible rule over the data. <b>Optional:</b> "Summarise with AI" sends one section's figures to a provider the marketer chooses (off until set in Settings), and the MCP server lets Claude or ChatGPT answer questions from the same stored numbers.</div>
 </div></body></html>

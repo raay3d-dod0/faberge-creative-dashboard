@@ -93,7 +93,7 @@ function info(s) {
   return {
     label: s.label, builtAt: s.builtAt, timezone: s.timezone, currency: s.currency, dataStart: s.dataStart, dataThrough: s.dataThrough,
     accountToday: s.accountToday, weeks: s.weeks, channels: s.channels, stages: s.stages, twModels: s.twModels, defaultModel: DEFAULT_MODEL,
-    status: s.status, sources: s.sources, lastError, incomplete: s.incomplete || null, refreshMinutes: config.refreshMinutes, aiEnabled: !!(ai.enabled && ai.provider), aiProvider: ai.provider || null,
+    status: s.status, sources: s.sources, lastError, incomplete: s.incomplete || null, refreshMinutes: process.env.VERCEL ? 60 : config.refreshMinutes, storage: storageName(), aiEnabled: !!(ai.enabled && ai.provider), aiProvider: ai.provider || null,
     creatives: [...s.creatives.values()],
   };
 }

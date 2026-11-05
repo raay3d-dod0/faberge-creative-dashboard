@@ -39,7 +39,7 @@ export const config = {
   tw: { key: env('TW_KEY'), shop: env('TW_SHOP', 'aimk-final-sandbox.myshopify.com') },
   ga4: { property: env('GA4_PROPERTY', '7700000003') },
   historyDays: Number(env('HISTORY_DAYS', 400)),
-  refreshMinutes: Number(env('REFRESH_MINUTES', 10)),
+  refreshMinutes: Number(env('REFRESH_EVERY_MINUTES', env('REFRESH_MINUTES', 60))), // how often the local server reads the APIs and stores the result (the live site: hourly GitHub job)
   label: 'Sandbox data',
 };
 

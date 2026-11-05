@@ -2,13 +2,24 @@
 
 > **Sandbox data.** Every number in this tool comes from the AI Marketing Kombat sandbox: synthetic data generated for the final, not real Fabergé results. Every preview is a placeholder.
 
-A working tool that shows every Meta and Google Ads creative for Fabergé in one place, with its numbers from **Meta, Google Ads, Triple Whale and GA4**. It reads the four APIs live, so the next week (and new ads or campaigns) appears on its own, with no code changes.
+A working tool that shows every Meta and Google Ads creative for Fabergé in one place, with its numbers from **Meta, Google Ads, Triple Whale and GA4**. It reads the four APIs once an hour, **stores the result**, and serves every page and AI chat from that stored copy, so the next week (and new ads or campaigns) appears on its own, with no code changes.
 
 **Live link:** [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app) · **Video (≤90 s):** [`docs/video.mp4`](docs/video.mp4) · **Diagram:** [`docs/diagram.png`](docs/diagram.png) · **How we worked with AI:** [`AI.md`](AI.md) · **What's next:** [`WHATS_NEXT.md`](WHATS_NEXT.md)
 
+## Why the data is stored
+
+The tool does not call the ad platforms every time someone opens a page or asks an AI a question. Once an hour, one scheduled refresh reads Meta, Google Ads, Triple Whale and GA4, checks that every core source answered, and saves the result. Everything else reads that saved copy.
+
+* **No rate limits.** Ad platforms cap how often one account can be called. While each copy of the tool (the dashboard, the hosted site, every AI chat) called the APIs itself, Meta replied "too many calls from this ad-account", and one chat showed £0 spend for a creative that had spent £1,689. Now one job per hour calls the APIs, however many people use the tool.
+* **More users at no extra cost.** One person or a hundred, any number of ChatGPT or Claude chats: they all read the same stored copy. API calls stay at one refresh an hour, every screen and chat shows the same numbers, and pages load from storage instead of waiting on four APIs.
+* **Larger analysis is easy.** The stored copy holds every creative's daily numbers from all four sources for the whole history, plus all five Triple Whale attribution models and Meta reach for the standard periods. Any period, comparison, grouping, report or AI question is worked out from it straight away with no new API calls, so heavier analysis adds no load on the platforms.
+* **Never half-loaded.** A refresh where Meta, Google Ads or Triple Whale did not answer is not saved; the last complete copy stays in use and the next run tries again.
+
+Where it lives: a private Vercel Blob store on the live site, refreshed hourly by a GitHub Actions job (Vercel's free plan only schedules daily jobs); a file in `.cache/` when run locally, refreshed hourly by `npm start` and shared by every local AI chat. Details under [Host it on Vercel](#host-it-on-vercel). It is a saved JSON copy rather than a SQL database; keeping years of history or many brands would be the next step (see What's next).
+
 ## Run it
 
-Needs Node.js 20 or newer. No packages to install.
+Needs Node.js 20 or newer. No packages to install. The first start reads the APIs once and saves the result in `.cache/`; after that the tool works from the saved copy and re-reads the APIs every hour.
 
 ```bash
 cp .env.example .env      # then paste your own sandbox keys into .env (never commit it)
@@ -17,7 +28,7 @@ npm run verify            # (second terminal) checks the dashboard's totals agai
 npm run verify:deep       # 159 deeper checks: channels, every attribution model, funnel, GA4, daily/weekly, comparisons
 ```
 
-Settings (in `.env` or as environment variables, or from the **Settings** page in the tool, which tests a new key against the API before saving it): `META_TOKEN`, `GOOGLE_TOKEN`, `GOOGLE_DEV_TOKEN`, `TW_KEY` (required); `META_ACCOUNT`, `GOOGLE_CUSTOMER`, `GOOGLE_MANAGER`, `TW_SHOP`, `GA4_PROPERTY`, `SANDBOX_BASE` (default `https://api.aimk.tech`), `PORT`, `REFRESH_MINUTES` (default 10). Keys stay on the server and are never sent to the browser.
+Settings (in `.env` or as environment variables, or from the **Settings** page in the tool, which tests a new key against the API before saving it): `META_TOKEN`, `GOOGLE_TOKEN`, `GOOGLE_DEV_TOKEN`, `TW_KEY` (required); `META_ACCOUNT`, `GOOGLE_CUSTOMER`, `GOOGLE_MANAGER`, `TW_SHOP`, `GA4_PROPERTY`, `SANDBOX_BASE` (default `https://api.aimk.tech`), `PORT`, `REFRESH_EVERY_MINUTES` (default 60). Keys stay on the server and are never sent to the browser.
 
 Optional AI summary: on the Settings page choose a provider (Anthropic Claude, OpenAI, Google Gemini, Mistral, Groq, OpenRouter, Azure OpenAI or local Ollama), add its key and switch it on; a “Summarise with AI” button then appears on the Overview chart, the funnel-stage block, the funnel, the Creatives table, the cross-channel attribution block, each creative's panel and the Weekly report. Each call sends only that section's figures and the text is shown labelled with the provider and model, with a Hide link. Environment names: `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_ENABLED`.
 
@@ -55,7 +66,7 @@ Ten read-only tools: `get_data_status`, `get_performance_summary`, `list_creativ
 
 The repo deploys to Vercel as it is: `api/index.js` sends every path through the same handler as the local server.
 
-**How the data is stored.** The four APIs are read in one place on a schedule, and the result is saved; every page, Vercel instance and MCP chat reads the saved copy instead of calling the APIs, so the sandbox's rate limits ("too many calls from this ad-account") are not hit by normal use. On Vercel the copy lives in a private Vercel Blob store and an hourly GitHub Actions job (`.github/workflows/refresh-data.yml`) calls `/api/cron/refresh` with `CRON_SECRET` (Vercel's free plan only allows daily schedules). Locally it is a file in `.cache/` (never committed), refreshed hourly by `npm start`, and shared with every local MCP server. A refresh is saved only if Meta, Google Ads and Triple Whale all answered; otherwise the last complete copy stays in use and the next run tries again. API calls that are told to slow down wait and retry. Lookups made on request (Meta reach for a custom period, another Triple Whale model, breakdowns) are fetched once and saved with the copy; the common ones are fetched at each refresh.
+**Stored data on Vercel** (why: see [Why the data is stored](#why-the-data-is-stored)). A private Blob store connected to the project holds the copy. The hourly GitHub Actions job `.github/workflows/refresh-data.yml` calls `/api/cron/refresh` with `CRON_SECRET`; that route is the only regular caller of the four APIs. Only one refresh runs at a time (a lock in the store), API replies asking to slow down are retried, and on-request lookups (Meta reach for a custom period, another Triple Whale model, breakdowns) are fetched once, saved, and capped at 40 new fetches an hour.
 
 1. On vercel.com, **Add New → Project** and import this GitHub repository. Framework preset **Other**; leave the build and output settings empty.
 2. Add the environment variables (Settings → Environment Variables), then deploy:
@@ -88,6 +99,8 @@ On Vercel the file system is read-only, so the Settings page shows the keys but 
 ```
 src/sources/   meta.js · google.js · triplewhale.js · ga4.js   — API readers (same requests as the real APIs)
 src/store.js   builds one snapshot: creatives + daily numbers from all four sources
+src/persist.js saves and loads the stored copy (private Vercel Blob, or .cache/ locally), one refresh at a time
+.github/workflows/refresh-data.yml   the hourly refresh of the live site
 src/classify.js  channel, funnel stage (with the reason), format, market, product rules
 src/report.js  numbers for any period, weekly series, breakdowns
 src/app.js     JSON API + static files     src/server.js  local server     api/index.js  Vercel entry
