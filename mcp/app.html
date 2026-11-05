@@ -337,7 +337,8 @@ function pickPeriod(a) { const o = {}; for (const k of ['period', 'start', 'end'
 function onResult(r) {
   if (r.isError) { S.data = { __error: r.content?.[0]?.text || 'The tool returned an error.' }; return render(); }
   let d = r.structuredContent; if (!d) { try { d = JSON.parse(r.content?.[0]?.text || '{}'); } catch { d = { __error: 'Unreadable result.' }; } }
-  S.data = d; if (d.view && VIEW_OF[d.view]) S.tool = d.view; S.stack = []; render();
+  // show_panel results carry the data tool they came from in d.view; from here on the panel talks to that data tool directly.
+  S.data = d; if (d.view && VIEW_OF[d.view]) S.tool = d.view; if (S.args) { delete S.args.view; } S.stack = []; render();
 }
 
 // ------------------------------------------------------------------ handshake

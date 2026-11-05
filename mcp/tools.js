@@ -362,6 +362,28 @@ export const TOOLS = [
       };
     },
   },
+  {
+    name: 'show_panel',
+    title: 'Show panel',
+    description: 'Opens an interactive panel in the chat. The other tools only return data; this is the only one the user sees as a panel. Call it when the user asks to see something ("show me", "open it", "let me see the list", "chart") or when a visual is clearly easier than text, such as a ranked list to click through, one creative\'s card, the attribution chart or the full weekly report. Do not call it for quick questions answered in a sentence or two. Pass the same arguments you used for the data tool, so the panel shows exactly what you just described.',
+    inputSchema: obj({
+      view: { type: 'string', enum: ['creatives', 'creative', 'attribution', 'report', 'summary', 'funnel', 'stages', 'groups'], description: 'What to show: creatives (a list, like list_creatives), creative (one creative, needs id), attribution, report (the full weekly report), summary, funnel, stages (best and worst per funnel stage), groups (needs group_by).' },
+      id: { type: 'string', description: 'For view=creative: the ad ID or asset group ID.' },
+      group_by: { type: 'string', enum: ['campaign', 'channel', 'stage', 'market', 'format'], description: 'For view=groups.' },
+      sort_by: { type: 'string', description: 'For view=creatives, as in list_creatives.' }, order: { type: 'string', enum: ['desc', 'asc'] },
+      limit: { type: 'integer', minimum: 1, maximum: 100 }, ranked_only: { type: 'boolean' },
+      ...P_ARGS, ...F_ARGS,
+    }, ['view']), annotations: RO,
+    async run(a) {
+      const VIEW_TOOL = { creatives: 'list_creatives', creative: 'get_creative', attribution: 'compare_attribution_models', report: 'get_weekly_report', summary: 'get_performance_summary', funnel: 'get_funnel', stages: 'get_stage_winners', groups: 'get_group_performance' };
+      const { view, ...rest } = a; const toolName = VIEW_TOOL[view];
+      if (!toolName) throw new InputError(`view must be one of: ${Object.keys(VIEW_TOOL).join(', ')}.`);
+      if (view === 'creative' && !rest.id) throw new InputError('view=creative needs the creative\'s id.');
+      if (view === 'groups' && !rest.group_by) rest.group_by = 'channel';
+      const tool = TOOLS.find((t) => t.name === toolName);
+      return { ...(await tool.run(rest)), view: toolName, panel: view };
+    },
+  },
 ];
 
 /** Run a tool by name. Returns { result } or { error, isInput }. */

@@ -10,7 +10,7 @@ let buf = ''; const waiting = new Map(); const stray = [];
 srv.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); let m; try { m = JSON.parse(line); } catch { stray.push(line); continue; } waiting.get(m.id)?.(m); waiting.delete(m.id); } });
 let id = 0;
 const rpc = (method, params) => new Promise((ok, bad) => { const n = ++id; const t = setTimeout(() => bad(new Error(`timeout: ${method}`)), 180000); waiting.set(n, (m) => { clearTimeout(t); ok(m); }); srv.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: n, method, params })}\n`); });
-const call = async (name, args = {}) => { const m = await rpc('tools/call', { name, arguments: args }); if (m.error) throw new Error(`${name}: ${m.error.message}`); if (m.result.isError) throw new Error(`${name}: ${m.result.content[0].text}`); return JSON.parse(m.result.content[0].text); };
+const call = async (name, args = {}) => { const m = await rpc('tools/call', { name, arguments: args }); if (m.error) throw new Error(`${name}: ${m.error.message}`); if (m.result.isError) throw new Error(`${name}: ${m.result.content[0].text}`); return m.result.structuredContent || JSON.parse(m.result.content[0].text); };
 const get = async (p) => (await fetch(`${BASE}${p}`)).json();
 
 let pass = 0; let fail = 0;
@@ -26,9 +26,9 @@ try {
   srv.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
   ok('ping', !!(await rpc('ping')).result);
   const list = (await rpc('tools/list')).result.tools;
-  ok(`tools/list returns ${list.length} tools with input schemas`, list.length >= 9 && list.every((t) => t.inputSchema?.type === 'object' && t.description));
+  ok(`tools/list returns ${list.length} tools with input schemas`, list.length >= 10 && list.every((t) => t.inputSchema?.type === 'object' && t.description));
   const withUi = list.filter((t) => t._meta?.ui?.resourceUri === 'ui://faberge-dashboard/app.html').map((t) => t.name).sort();
-  ok('only the list, one creative, attribution and the weekly report open a panel', JSON.stringify(withUi) === JSON.stringify(['compare_attribution_models', 'get_creative', 'get_weekly_report', 'list_creatives']), withUi.join(', '));
+  ok('only show_panel opens a panel; the nine data tools return text', JSON.stringify(withUi) === JSON.stringify(['show_panel']) && list.length === 10, withUi.join(', '));
   const rl = (await rpc('resources/list')).result?.resources || [];
   ok('resources/list offers the app with the MCP Apps mime type', rl.length === 1 && rl[0].mimeType === 'text/html;profile=mcp-app');
   const rr = (await rpc('resources/read', { uri: 'ui://faberge-dashboard/app.html' })).result?.contents?.[0];
@@ -79,6 +79,14 @@ try {
   const A = await call('compare_attribution_models', { period: 'last_4_weeks' });
   const am = await get(`/api/attribution-models?start=${A.period.start}&end=${A.period.end}&window=lifetime`);
   for (const m of A.models) ok(`attribution ${m}: orders match the dashboard`, near(A.totals[m].orders, sum(am.rows, (r) => r[m]?.orders)), String(A.totals[m].orders));
+  const P1 = await call('show_panel', { view: 'creatives', sort_by: 'twRoas', ranked_only: true, limit: 5 });
+  ok('show_panel view=creatives returns exactly what list_creatives returns, tagged for the panel', P1.view === 'list_creatives' && JSON.stringify(P1.creatives) === JSON.stringify(T5.creatives));
+  const P2 = await call('show_panel', { view: 'creative', id: top.id });
+  ok('show_panel view=creative opens the same creative', P2.view === 'get_creative' && P2.creative.id === top.id && near(P2.metrics.spend.value, C.metrics.spend.value));
+  const pm = await rpc('tools/call', { name: 'show_panel', arguments: { view: 'attribution' } });
+  ok('show_panel tells the model only that a panel opened (no duplicate data)', /^Showing the attribution panel/.test(pm.result.content[0].text) && pm.result.structuredContent.view === 'compare_attribution_models');
+  const pbad = await rpc('tools/call', { name: 'show_panel', arguments: { view: 'creative' } });
+  ok('show_panel view=creative without an id is refused with a reason', pbad.result?.isError === true && /needs/.test(pbad.result.content[0].text));
   const R = await call('get_weekly_report');
   ok('weekly report: totals equal the summary', near(R.at_a_glance.spend.value, S.totals.spend.value) && R.at_a_glance.spend.change_pct === S.totals.spend.change_pct);
   ok('weekly report has stages, funnel, channels, recommendations, attribution check', R.by_funnel_stage.length === 3 && R.funnel.steps.length === 6 && R.by_channel.length > 0 && R.recommendations.length > 0 && R.attribution_check.length === 2);
