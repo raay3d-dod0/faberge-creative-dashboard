@@ -194,12 +194,9 @@ function attention(items) {
 // ================================================================ shell
 let pop = null;
 function renderNav() {
-  const i = S.info; const item = (k, l) => `<a data-view="${k}" class="${S.page === k ? 'on' : ''}"><svg viewBox="0 0 24 24">${RAIL[k]}</svg><span>${l}</span></a>`;
-  $('#side').innerHTML = `<div class="sb-top"><span class="mark">F</span><div><b>Fabergé</b><small>Creative dashboard</small></div></div>
-    <div class="sb-sec">Reports</div>${item('overview', 'Overview')}${item('creatives', 'Creatives')}${item('report', 'Weekly report')}${item('attribution', 'Attribution')}
-    <div class="sb-sec">Reference</div>${item('data', 'Data & definitions')}
-    <div class="sb-sec">Actions</div><a data-refresh><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M4 4v4h4M20 20v-4h-4"/></svg><span>Re-read the APIs</span></a><a data-export="csv"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></svg><span>Export CSV</span></a>
-    <div class="sb-foot"><span class="sandbox" title="Synthetic data from the AI Marketing Kombat sandbox — not real Fabergé results">Sandbox data</span><div class="sb-meta">Data through <b>${dLong(i.dataThrough)}</b><br>${esc(i.timezone)} · re-read every ${i.refreshMinutes} min</div><div class="acct"><i>FU</i><span><b>Fabergé UK</b><small>act_7700000001</small></span></div></div>`;
+  $('#nav').innerHTML = VIEWS.map(([k, l]) => `<a data-view="${k}" class="${S.page === k ? 'on' : ''}">${l}</a>`).join('');
+  $('#rail').innerHTML = `<div class="grp">${VIEWS.map(([k, l]) => `<a data-view="${k}" class="${S.page === k ? 'on' : ''}" data-tipr="${l}"><svg viewBox="0 0 24 24">${RAIL[k]}</svg></a>`).join('')}</div>
+    <div class="grp"><a data-refresh data-tipr="Re-read the APIs"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M4 4v4h4M20 20v-4h-4"/></svg></a><a data-export="csv" data-tipr="Export CSV"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></svg></a></div>`;
 }
 function go(view) { S.page = view; S.pageNo = 0; pop = null; writeHash(); renderNav(); render(); window.scrollTo(0, 0); }
 const DIMS = [['channels', 'Channel'], ['stages', 'Funnel stage'], ['campaigns', 'Campaign'], ['markets', 'Market'], ['formats', 'Format']];
@@ -238,7 +235,6 @@ function head(title, sub) {
       <span class="pill" data-pop="cmp">${I.cmp}<span class="k">vs</span>${esc(cmpName().replace(' (weekly avg)', ''))}${I.down}${pop === 'cmp' ? popCmp() : ''}</span>
       <span class="pill ${n ? 'set' : ''}" data-pop="filter">${I.filter}Filter${n ? `<span class="n">${n}</span>` : ''}${I.down}${pop === 'filter' ? filterPop() : ''}</span>
       <span class="pill" data-pop="attr">${I.attr}<span class="k">TW</span>${esc(S.model)} · ${esc(wl[S.window] || S.window)}${I.down}${pop === 'attr' ? popAttr() : ''}</span>
-      <span class="ib" data-pop="alerts" id="alertbtn" title="Needs attention">${I.bell}<span class="badge"></span></span>
     </div></div>${chips()}`;
 }
 function popCmp() {
