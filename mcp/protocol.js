@@ -4,11 +4,13 @@ import { toolList, callTool, LABEL } from './tools.js';
 import { APP_URI, APP_META, APP_MIME, appHtml, appResource } from './ui.js';
 
 /** Every tool opens the same interactive view (MCP Apps); hosts without MCP Apps just show the text result. */
-const withUi = (t) => ({ ...t, _meta: { ...(t._meta || {}), ui: { resourceUri: APP_URI } } });
+/** Only tools whose answer is better seen than read open the interactive view; the rest answer in text, so a simple question never brings up a whole panel. */
+export const UI_TOOLS = new Set(['list_creatives', 'get_creative', 'compare_attribution_models', 'get_weekly_report']);
+const withUi = (t) => (UI_TOOLS.has(t.name) ? { ...t, _meta: { ...(t._meta || {}), ui: { resourceUri: APP_URI } } } : t);
 
 export const SUPPORTED = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 export const SERVER = { name: 'faberge-creative-dashboard', title: 'Fabergé creative dashboard (Sandbox data)', version: '1.0.0' };
-export const INSTRUCTIONS = `${LABEL}. Read-only tools over Fabergé's paid creatives (Meta ads, Google ads, Performance Max asset groups) with Triple Whale attribution and GA4. Start with get_data_status to learn the latest complete Monday–Sunday week. Periods default to that week compared with the previous 4 calendar weeks. Creative names repeat, so always quote the ID. Numbers are identical to the dashboard; where data is missing a tool says why instead of guessing. Say that figures are sandbox data when you report them.`;
+export const INSTRUCTIONS = `${LABEL}. Read-only tools over Fabergé's paid creatives (Meta ads, Google ads, Performance Max asset groups) with Triple Whale attribution and GA4. Start with get_data_status to learn the latest complete Monday–Sunday week. Pick the narrowest tool for the question: for top, best or worst creatives use list_creatives with sort_by, limit and ranked_only; for one creative use get_creative; use get_weekly_report only when the full weekly report is asked for. Periods default to that week compared with the previous 4 calendar weeks. Creative names repeat, so always quote the ID. Numbers are identical to the dashboard; where data is missing a tool says why instead of guessing. Say that figures are sandbox data when you report them.`;
 
 const ok = (id, result) => ({ jsonrpc: '2.0', id, result });
 const err = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });

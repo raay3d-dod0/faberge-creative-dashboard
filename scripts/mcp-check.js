@@ -27,7 +27,8 @@ try {
   ok('ping', !!(await rpc('ping')).result);
   const list = (await rpc('tools/list')).result.tools;
   ok(`tools/list returns ${list.length} tools with input schemas`, list.length >= 9 && list.every((t) => t.inputSchema?.type === 'object' && t.description));
-  ok('every tool opens the interactive view (MCP Apps _meta.ui.resourceUri)', list.every((t) => t._meta?.ui?.resourceUri === 'ui://faberge-dashboard/app.html'));
+  const withUi = list.filter((t) => t._meta?.ui?.resourceUri === 'ui://faberge-dashboard/app.html').map((t) => t.name).sort();
+  ok('only the list, one creative, attribution and the weekly report open a panel', JSON.stringify(withUi) === JSON.stringify(['compare_attribution_models', 'get_creative', 'get_weekly_report', 'list_creatives']), withUi.join(', '));
   const rl = (await rpc('resources/list')).result?.resources || [];
   ok('resources/list offers the app with the MCP Apps mime type', rl.length === 1 && rl[0].mimeType === 'text/html;profile=mcp-app');
   const rr = (await rpc('resources/read', { uri: 'ui://faberge-dashboard/app.html' })).result?.contents?.[0];
@@ -61,6 +62,8 @@ try {
   const L = await call('list_creatives', { limit: 100, status: 'delivered' });
   ok('list_creatives covers every creative that ran', L.total_matching === Object.values(n.current.rows).filter((r) => r.p?.impressions || r.p?.spend).length, String(L.total_matching));
   const top = L.creatives[0];
+  const T5 = await call('list_creatives', { sort_by: 'twRoas', ranked_only: true, limit: 5 });
+  ok('top 5 by TW ROAS: at most five rows, all with ≥100 clicks, ≥£100 spend and some sales, best first', T5.creatives.length <= 5 && T5.creatives.length > 0 && T5.creatives.every((c) => c.metrics.twRoas.value > 0) && T5.creatives.every((c) => c.metrics.spend.value >= 100 && c.metrics.clicks.value >= 100) && T5.creatives.every((c, i, a) => i === 0 || (a[i - 1].metrics.twRoas.value ?? -1) >= (c.metrics.twRoas.value ?? -1)), T5.creatives.map((c) => c.metrics.twRoas.value).join(' ≥ ') + (T5.left_out ? ' · ' + T5.left_out : ''));
   ok('list is sorted by spend', L.creatives.every((c, i, a) => i === 0 || a[i - 1].metrics.spend.value >= c.metrics.spend.value));
   const C = await call('get_creative', { id: top.id });
   ok('get_creative matches the dashboard row for the top creative', near(C.metrics.spend.value, n.current.rows[top.key].p.spend) && near(C.metrics.clicks.value, n.current.rows[top.key].p.clicks), top.id);

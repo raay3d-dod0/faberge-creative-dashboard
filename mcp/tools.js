@@ -241,14 +241,18 @@ export const TOOLS = [
   {
     name: 'list_creatives',
     title: 'List creatives',
-    description: 'Creatives (Meta ads, Google ads, Performance Max asset groups, one row each, never merged) with their key numbers for the period, change against the comparison, flags (fatigue, no orders, small sample) and the rule-based next step. Sort and filter like the dashboard table. Names repeat, so always quote the ID.',
-    inputSchema: obj({ ...P_ARGS, ...F_ARGS, sort_by: { type: 'string', description: 'Metric to sort by (default spend), e.g. spend, ctr, cpc, cpm, atc, purchases, revenue, twRoas, impressions, clicks.' }, order: { type: 'string', enum: ['desc', 'asc'] }, limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Default 20.' }, offset: { type: 'integer', minimum: 0 } }), annotations: RO,
+    description: 'Use this for "top / best / worst N creatives" and any question about which creatives are working. Returns creatives (Meta ads, Google ads, Performance Max asset groups, one row each, never merged) with their numbers for the period, change against the comparison, flags (fatigue, no orders, small sample) and the rule-based next step. For "working in our favour" set ranked_only=true and sort by twRoas (sales), ctr (engagement) or cpm with order=asc (cheap reach); set limit to the number asked for. Names repeat, so always quote the ID.',
+    inputSchema: obj({ ...P_ARGS, ...F_ARGS, sort_by: { type: 'string', description: 'Metric to sort by (default spend), e.g. spend, ctr, cpc, cpm, atc, purchases, revenue, twRoas, impressions, clicks.' }, order: { type: 'string', enum: ['desc', 'asc'] }, limit: { type: 'integer', minimum: 1, maximum: 100, description: 'How many to return (default 20). Use the number the user asked for.' }, offset: { type: 'integer', minimum: 0 }, ranked_only: { type: 'boolean', description: 'Only creatives with at least 100 clicks and £100 spend in the period (the dashboard rule for ranking), so a tiny sample cannot top the list. Use for best / worst questions.' } }), annotations: RO,
     async run(a) {
       const X = await context(a); const by = a.sort_by || 'spend'; if (!METRIC[by]) throw new InputError(`Unknown metric "${by}". Metrics: ${Object.keys(METRIC).join(', ')}.`);
       const dir = a.order === 'asc' ? 1 : -1; const val = (x) => (isNA(x.v[by]) || x.v[by] == null ? null : x.v[by]);
-      const sorted = [...X.items].sort((p, q) => { const u = val(p); const w = val(q); if (u == null && w == null) return 0; if (u == null) return 1; if (w == null) return -1; return (u - w) * dir; });
+      let pool = a.ranked_only ? X.items.filter((x) => x.v.spend >= 100 && x.v.clicks >= 100) : X.items;
+      const dirDesc = a.order !== 'asc'; let dropped = 0;
+      // In a best-of list, a creative with nothing on the chosen measure (e.g. 0.00× ROAS: no sales) is not "working"; leave it out and say so.
+      if (a.ranked_only && dirDesc) { const before = pool.length; pool = pool.filter((x) => !isNA(x.v[by]) && x.v[by] != null && x.v[by] > 0); dropped = before - pool.length; }
+      const sorted = [...pool].sort((p, q) => { const u = val(p); const w = val(q); if (u == null && w == null) return 0; if (u == null) return 1; if (w == null) return -1; return (u - w) * dir; });
       const off = a.offset || 0; const lim = Math.min(a.limit || 20, 100);
-      return { ...periodBlock(X), total_matching: sorted.length, sorted_by: by, order: dir > 0 ? 'asc' : 'desc', offset: off, creatives: sorted.slice(off, off + lim).map((x) => ({ ...creativeRef(x.c), metrics: metrics(X, KEY, x.v, x.pv), triple_whale_orders: r4(x.v._tw?.orders || 0), flags: flags(X, x), next_step: suggestion(X, x) })) };
+      return { ...periodBlock(X), total_matching: sorted.length, sorted_by: by, order: dir > 0 ? 'asc' : 'desc', offset: off, ranked_only: !!a.ranked_only, ...(a.ranked_only ? { rule: `Only creatives with ≥100 clicks and ≥£100 spend in the period${dirDesc ? `, and more than zero ${METRIC[by].label}` : ''}.` } : {}), ...(dropped ? { left_out: `${dropped} ranked creatives had no ${METRIC[by].label} in the period and are left out.` } : {}), creatives: sorted.slice(off, off + lim).map((x) => ({ ...creativeRef(x.c), metrics: metrics(X, KEY, x.v, x.pv), triple_whale_orders: r4(x.v._tw?.orders || 0), flags: flags(X, x), next_step: suggestion(X, x) })) };
     },
   },
   {
@@ -339,7 +343,7 @@ export const TOOLS = [
   {
     name: 'get_weekly_report',
     title: 'Weekly paid creative report',
-    description: 'The weekly report Fabergé asked for, as data: the most recent complete Monday–Sunday week against the previous 4 calendar weeks (by default), with totals, best and worst creative per funnel stage, the funnel and its largest drop, Google split by YouTube / Performance Max / Shopping and the other channels, recommendations grouped by action with the rule behind each, fatigue, and the platform-versus-Triple-Whale attribution check. Every figure is the same as the dashboard Weekly report page.',
+    description: 'Only when the user asks for the weekly report as a whole (not for questions about particular creatives, channels or numbers, which have their own tools). The weekly report Fabergé asked for, as data: the most recent complete Monday–Sunday week against the previous 4 calendar weeks (by default), with totals, best and worst creative per funnel stage, the funnel and its largest drop, Google split by YouTube / Performance Max / Shopping and the other channels, recommendations grouped by action with the rule behind each, fatigue, and the platform-versus-Triple-Whale attribution check. Every figure is the same as the dashboard Weekly report page.',
     inputSchema: obj({ ...P_ARGS, ...F_ARGS }), annotations: RO,
     async run(a) {
       const X = await context(a); const t = X.tot(X.list); const pt = ptot(X);
