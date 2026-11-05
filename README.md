@@ -22,7 +22,7 @@ A working tool that shows every Meta and Google Ads creative for Fabergé in one
 |---|---|
 | 🟢 **The tool (hosted)** | [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app), no login. Run it yourself: [Run it](#run-it) |
 | 🧭 **Guided tour (60 s)** | [faberge-creative-dashboard.vercel.app/#tour](https://faberge-creative-dashboard.vercel.app/#tour): seven steps over the real screens; also the **Take the tour** button in the top bar |
-| 🎬 **Video (81 s)** | [youtu.be/lgh_o7oj1Nw](https://youtu.be/lgh_o7oj1Nw) |
+| 🎬 **Video (81 s)** | In the repo: [`docs/video.mp4`](docs/video.mp4) (1080p, 20 MB) · also on YouTube: [youtu.be/lgh_o7oj1Nw](https://youtu.be/lgh_o7oj1Nw) |
 | 🗺️ **Diagram** | [`docs/diagram.png`](docs/diagram.png) (also [below](#how-it-works)) |
 | 🤖 **How I worked with AI** | [`AI.md`](AI.md) |
 | 🚀 **What's next** | [`WHATS_NEXT.md`](WHATS_NEXT.md) (200 words) |
@@ -188,6 +188,7 @@ src/app.js     JSON API + static files     src/server.js  local server     api/i
 public/        the dashboard (plain HTML, CSS and JavaScript modules; no build step)
 scripts/verify.js · verify-deep.js  check the dashboard against the APIs
 mcp/tools.js   the MCP tools     mcp/protocol.js  MCP messages     mcp/stdio.js  local MCP server     mcp/app.html · ui.js  interactive view (MCP Apps)     scripts/mcp-check.js  checks it
+docs/          diagram.png (+ .html source) · video.mp4 · banner.png · screens/
 ```
 
 <p align="right"><a href="#contents">↑ contents</a></p>
