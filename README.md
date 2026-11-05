@@ -6,6 +6,8 @@ A working tool that shows every Meta and Google Ads creative for Fabergé in one
 
 **Live link:** [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app) · **Video (81 s):** [youtu.be/lgh_o7oj1Nw](https://youtu.be/lgh_o7oj1Nw) · **Diagram:** [`docs/diagram.png`](docs/diagram.png) · **How we worked with AI:** [`AI.md`](AI.md) · **What's next:** [`WHATS_NEXT.md`](WHATS_NEXT.md)
 
+[![How it works: four data sources, read once an hour and saved, worked out by rules, and read by the dashboard and by ChatGPT or Claude through MCP (Sandbox data)](docs/diagram.png)](docs/diagram.png)
+
 ## Why the data is stored
 
 The tool does not call the ad platforms every time someone opens a page or asks an AI a question. Once an hour, one scheduled refresh reads Meta, Google Ads, Triple Whale and GA4, checks that every core source answered, and saves the result. Everything else reads that saved copy.
