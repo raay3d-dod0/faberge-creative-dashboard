@@ -49,7 +49,25 @@ The repo includes a local MCP server, so Claude can answer questions such as "wh
 { "mcpServers": { "faberge-dashboard": { "command": "node", "args": ["/full/path/to/faberge-creative-dashboard/mcp/stdio.js"] } } }
 ```
 
-Nine read-only tools: `get_data_status`, `get_performance_summary`, `list_creatives`, `get_creative`, `get_funnel`, `get_stage_winners`, `get_group_performance`, `compare_attribution_models`, `get_weekly_report`. Each takes the same period, comparison, site source, attribution model and filters as the dashboard, and every answer carries the Sandbox data label. They call the same code as the screens (`src/report.js`, `public/js/metrics.js`, `public/js/insights.js`), so Claude and the dashboard cannot disagree. `npm run mcp:check` starts the server, speaks MCP to it, calls every tool and compares the answers with the dashboard (35 checks). The tools are separate from the transport (`mcp/tools.js`), so the same tools can be served over HTTP when the dashboard is hosted.
+Nine read-only tools: `get_data_status`, `get_performance_summary`, `list_creatives`, `get_creative`, `get_funnel`, `get_stage_winners`, `get_group_performance`, `compare_attribution_models`, `get_weekly_report`. Each takes the same period, comparison, site source, attribution model and filters as the dashboard, and every answer carries the Sandbox data label. They call the same code as the screens (`src/report.js`, `public/js/metrics.js`, `public/js/insights.js`), so Claude and the dashboard cannot disagree. `npm run mcp:check` starts the server, speaks MCP to it, calls every tool and compares the answers with the dashboard (35 checks). The tools are separate from the transport (`mcp/tools.js`), and the same tools are served over HTTP at `/mcp` when the dashboard is hosted (see below).
+
+## Host it on Vercel
+
+The repo deploys to Vercel as it is: `api/index.js` sends every path through the same handler as the local server, and the data refreshes itself when it is older than 10 minutes, so no cron job is needed.
+
+1. On vercel.com, **Add New → Project** and import this GitHub repository. Framework preset **Other**; leave the build and output settings empty.
+2. Add the environment variables (Settings → Environment Variables), then deploy:
+
+| Variable | Needed | What it is |
+|---|---|---|
+| `META_TOKEN`, `GOOGLE_TOKEN`, `GOOGLE_DEV_TOKEN`, `TW_KEY` | yes | the sandbox keys from the brief |
+| `MCP_TOKEN` | for hosted MCP | a long random string (`openssl rand -hex 24`); protects `/mcp` |
+| `META_ACCOUNT`, `GOOGLE_CUSTOMER`, `GOOGLE_MANAGER`, `TW_SHOP`, `GA4_PROPERTY` | no | default to the sandbox IDs in `.env.example` |
+| `ALLOWED_HOSTS`, `SETTINGS_TOKEN`, `AI_*` | no | only to allow Settings changes or the AI summary on the hosted site |
+
+On Vercel the file system is read-only, so the Settings page shows the keys but cannot save them: change them in Vercel and redeploy. Without `ALLOWED_HOSTS`, the hosted Settings page and AI summary refuse changes, which is the safe default.
+
+**MCP from a hosted deployment.** The same nine tools answer at `https://<your-deployment>/mcp`. Clients send `Authorization: Bearer <MCP_TOKEN>`; for connector screens that only take a URL (Claude and ChatGPT custom connectors), use `https://<your-deployment>/mcp/<MCP_TOKEN>` and keep that URL private. It speaks Streamable HTTP with JSON responses and no sessions, so it works on serverless.
 
 ## How the numbers are built
 

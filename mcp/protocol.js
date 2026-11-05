@@ -1,0 +1,35 @@
+// MCP protocol handling shared by both transports: mcp/stdio.js (local) and the /mcp HTTP route in src/app.js (hosted).
+// handleMessage takes one parsed JSON-RPC message and returns the response object, or null for a notification.
+import { toolList, callTool, LABEL } from './tools.js';
+
+export const SUPPORTED = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+export const SERVER = { name: 'faberge-creative-dashboard', title: 'Fabergé creative dashboard (Sandbox data)', version: '1.0.0' };
+export const INSTRUCTIONS = `${LABEL}. Read-only tools over Fabergé's paid creatives (Meta ads, Google ads, Performance Max asset groups) with Triple Whale attribution and GA4. Start with get_data_status to learn the latest complete Monday–Sunday week. Periods default to that week compared with the previous 4 calendar weeks. Creative names repeat, so always quote the ID. Numbers are identical to the dashboard; where data is missing a tool says why instead of guessing. Say that figures are sandbox data when you report them.`;
+
+const ok = (id, result) => ({ jsonrpc: '2.0', id, result });
+const err = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
+
+export async function handleMessage(m) {
+  if (!m || typeof m !== 'object' || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return err(m?.id ?? null, -32600, 'Invalid request');
+  const isRequest = m.id !== undefined && m.id !== null;
+  try {
+    switch (m.method) {
+      case 'initialize': {
+        const asked = m.params?.protocolVersion;
+        return ok(m.id, { protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0], capabilities: { tools: { listChanged: false } }, serverInfo: SERVER, instructions: INSTRUCTIONS });
+      }
+      case 'ping': return ok(m.id, {});
+      case 'tools/list': return ok(m.id, { tools: toolList() });
+      case 'tools/call': {
+        const name = m.params?.name;
+        if (!toolList().some((t) => t.name === name)) return err(m.id, -32602, `Unknown tool "${name}".`);
+        const r = await callTool(name, m.params?.arguments || {});
+        if (r.error) return ok(m.id, { content: [{ type: 'text', text: r.error }], isError: true });
+        return ok(m.id, { content: [{ type: 'text', text: JSON.stringify(r.result) }], structuredContent: r.result });
+      }
+      default:
+        if (m.method.startsWith('notifications/')) return null;
+        return isRequest ? err(m.id, -32601, `Method not found: ${m.method}`) : null;
+    }
+  } catch (e) { return isRequest ? err(m.id, -32603, String(e.message || e)) : null; }
+}

@@ -57,9 +57,32 @@ export function ensureFresh() {
 
 function readJson(req) { return new Promise((ok, bad) => { let b = ''; req.on('data', (c) => { b += c; if (b.length > 2e6) bad(new Error('Too large')); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch (e) { bad(e); } }); }); }
 
+/**
+ * MCP over HTTP (Streamable HTTP, stateless, JSON responses) at /mcp, for hosted use from Claude, ChatGPT and other clients.
+ * Needs MCP_TOKEN: sent as "Authorization: Bearer <token>", or as the last part of the URL (/mcp/<token>) for clients
+ * whose connector screen only takes a URL. Without MCP_TOKEN it only answers on localhost.
+ */
+async function mcpHttp(req, res, u) {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase());
+  const want = process.env.MCP_TOKEN || '';
+  const given = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || decodeURIComponent(u.pathname.slice('/mcp/'.length));
+  if (want ? !sameToken(given, want) : !local) { res.writeHead(401, { 'Content-Type': 'application/json', 'WWW-Authenticate': 'Bearer' }); return res.end(JSON.stringify({ error: want ? 'MCP token required.' : 'Set MCP_TOKEN to use the MCP endpoint on a hosted deployment.' })); }
+  const origin = req.headers.origin;
+  if (origin) { let oh = ''; try { oh = new URL(origin).host; } catch { /* bad origin */ } if (oh !== req.headers.host && !allowedHosts().has(oh.replace(/:\d+$/, '').toLowerCase())) return send(res, 403, { error: 'Origin not allowed.' }); }
+  if (req.method === 'GET' || req.method === 'DELETE') { res.writeHead(405, { Allow: 'POST' }); return res.end(); }
+  if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+  let body; try { body = await readJson(req); } catch { return send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }); }
+  const { handleMessage } = await import('../mcp/protocol.js');
+  const msgs = Array.isArray(body) ? body : [body];
+  const out = (await Promise.all(msgs.map((m) => handleMessage(m)))).filter(Boolean);
+  if (!out.length) { res.writeHead(202); return res.end(); }
+  return send(res, 200, Array.isArray(body) ? out : out[0]);
+}
+
 export async function handler(req, res) {
   const u = new URL(req.url, 'http://x');
   try {
+    if (u.pathname === '/mcp' || u.pathname.startsWith('/mcp/')) return await mcpHttp(req, res, u);
     if (u.pathname.startsWith('/api/') || u.pathname === '/healthz') await ensureFresh();
     if (u.pathname === '/healthz') return send(res, 200, { ok: !!snap, dataThrough: snap?.dataThrough, builtAt: snap?.builtAt, lastError });
     if (u.pathname.startsWith('/api/')) {
