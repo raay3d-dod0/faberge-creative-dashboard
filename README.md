@@ -39,7 +39,7 @@ Layout: a rounded app frame with an icon rail on the left and a pill menu on top
 | Which creatives work, at which stage, where people drop off | **Funnel** tab (impression → click → session → add to cart → checkout → purchase, by channel, stage and format) and stage-aware rankings in the report. |
 | Triple Whale vs Meta and Google | **Attribution** tab. Choose any Triple Whale model and window. Cross-channel block: the same orders under First Click, Linear, Triple Attribution, Last Click and Total Impact side by side, credit-shift bars per model, and an opener / closer / balanced role per channel; says plainly when the models agree (single-touch orders) or the sample is too small. |
 
-## Ask Claude about the data (MCP)
+## Ask Claude or ChatGPT about the data (MCP)
 
 The repo includes a local MCP server, so Claude can answer questions such as "which conversion creative should we cut this week?" from the same numbers as the dashboard. It runs on your machine over stdio, uses the keys in `.env`, needs no hosting and has no dependencies. The dashboard does not have to be running.
 
