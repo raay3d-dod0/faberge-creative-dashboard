@@ -329,6 +329,9 @@ function renderOverview() {
   const weekVals = S.info.weeks.map((w) => { let a = { spend: 0, impressions: 0, clicks: 0, atc: 0, twRevenue: 0 }; for (const c of list) { const p = (wk[c.key] || []).find((x) => x.w === w.start); if (p) for (const key of Object.keys(a)) a[key] += p[key] || 0; } return { w, a }; });
   const wv = (a) => ({ spend: a.spend, impressions: a.impressions, clicks: a.clicks, ctr: a.impressions ? a.clicks / a.impressions : null, atc: a.atc, revenue: a.twRevenue, purchases: null, twRoas: a.spend ? a.twRevenue / a.spend : null })[k];
   const chartKey = S.mix[0] && METRIC[S.mix[0]] ? S.mix[0] : (CHART_TABS.includes(k) || k === 'twRoas' ? k : 'spend');
+  const ovFacts = { ...factsPeriod(), creatives: list.length, active: live, totals: factsTotals(t, pt, ['spend', 'impressions', 'clicks', 'ctr', 'atc', 'purchases', 'revenue', 'twRoas']), channels: chs.map((x) => ({ channel: x.ch, spend: roundv(x.t.spend), spendChangePct: chgPct('spend', x.t.spend, x.pt?.spend), ctr: roundv(x.t.ctr), ctrChangePct: chgPct('ctr', x.t.ctr, x.pt?.ctr), creatives: x.cs.length, active: x.cs.filter(isLive).length })), weeklySpend: weekVals.map(({ w, a }) => ({ week: w.start, spend: Math.round(a.spend), inPeriod: w.start >= S.start && w.end <= S.end })) };
+  const stFacts = { ...factsPeriod(), rule: 'a creative needs ≥100 clicks and ≥£100 spend to be ranked; compare only within a stage', stages: stageWinners(items).map((b) => ({ stage: b.st, judgedOn: METRIC[b.key].label, betterWhen: STAGE_KPI[b.st].better === 'down' ? 'lower' : 'higher', creatives: b.all, ranked: b.n, spend: roundv(tot(list.filter((c) => c.stage === b.st)).spend), strongest: b.best ? { name: b.best.c.name, channel: b.best.c.channel, spend: roundv(b.best.v.spend), value: roundv(b.best.v[b.key]) } : null, weakest: b.worst ? { name: b.worst.c.name, channel: b.worst.c.channel, spend: roundv(b.worst.v.spend), value: roundv(b.worst.v[b.key]) } : null })) };
+  const fnFacts = { ...factsPeriod(), creatives: list.length, funnel: fs.map((st, j) => ({ step: st.l, volume: roundv(st.v), stepRate: roundv(rate(fs, j)), stepRateComparison: fp ? roundv(rate(fp, j)) : null })), largestDrop: worst > 0 ? { from: fs[worst - 1].l, to: fs[worst].l, rate: roundv(rate(fs, worst)) } : null, spend: roundv(t.spend), orders: roundv(t.purchases), revenue: roundv(t.revenue), twRoas: roundv(t.twRoas) };
   $('#app').innerHTML = `${head()}
     <section class="card"><div class="spendcard"><div><div class="ch"><h3>Total spend</h3><span class="right"><span class="sel" style="cursor:default">£ GBP</span></span></div>
         <div class="big">${fmtM('spend', t.spend)}</div><div>${dl('spend', t.spend, pt?.spend) || ''}<span class="muted small">${S.nums.compare ? ` vs ${esc(cmpShort())}` : ''}</span></div><div class="muted small" style="margin-top:4px">${list.length} creatives ran · ${live} active now · ${esc(range(S.start, S.end))}</div>
@@ -340,12 +343,12 @@ function renderOverview() {
       <section class="card"><div class="ch"><div><h3>Performance ${S.gran === 'day' ? 'by day' : 'by week'}</h3></div><span class="right">
           <span class="cf-tabs">${CHART_TABS.map((m) => `<button class="${!S.mix.length && chartKey === m ? 'on' : ''}" data-chart="${m}">${{ atc: 'Carts', impressions: 'Impr.' }[m] || METRIC[m].label}</button>`).join('')}</span>
           <span class="sel ${S.mix.length ? 'on' : ''}" data-pop="mix" style="${S.mix.length ? 'background:var(--lime-2);border:1px solid var(--lime)' : ''}">${I.cols}${S.mix.length ? `Mix: ${S.mix.map((k) => CM[k].label).join(' + ')}` : 'Compare metrics'}${I.down}${pop === 'mix' ? mixPop() : ''}</span>
-          <span class="cf-tabs"><button class="${S.gran === 'week' ? 'on' : ''}" data-gran="week">Weeks</button><button class="${S.gran === 'day' ? 'on' : ''}" data-gran="day">Days</button></span></span></div>
+          <span class="cf-tabs"><button class="${S.gran === 'week' ? 'on' : ''}" data-gran="week">Weeks</button><button class="${S.gran === 'day' ? 'on' : ''}" data-gran="day">Days</button></span>${aiBtn('overview', ovFacts)}</span></div>
         <div class="big" style="font-size:24px;margin:2px 0 2px">${isNA(t[chartKey]) ? '–' : fmtM(chartKey, t[chartKey])} ${isNA(t[chartKey]) ? '' : dl(chartKey, t[chartKey], pt?.[chartKey])}</div><div class="muted small" style="margin-bottom:8px">${esc(METRIC[chartKey].label)} in the selected period · ${S.gran === 'day' ? `one bar per day, ${esc(range(S.start, S.end))}` : 'all weeks, selected weeks in blue · click a bar to select that week'}${S.mix.length ? ' · totals as bars, rates as lines' : ''}</div>
         <div class="chart" id="chart"></div>
-        <div class="legend" id="legend" style="margin-top:8px"></div></section>
+        <div class="legend" id="legend" style="margin-top:8px"></div>${aiOut('overview', ovFacts)}</section>
     </div>
-    <section class="card" style="margin-top:16px"><div class="ch"><div><h3>Which creatives work, by funnel stage</h3><div class="sub">each stage judged on its own goal · a creative needs ≥100 clicks and ≥£100 spend to be ranked · compare creatives only within a stage</div></div><span class="right"><a class="btn sm" data-view="report">Full report</a></span></div>
+    <section class="card" style="margin-top:16px"><div class="ch"><div><h3>Which creatives work, by funnel stage</h3><div class="sub">each stage judged on its own goal · a creative needs ≥100 clicks and ≥£100 spend to be ranked · compare creatives only within a stage</div></div><span class="right">${aiBtn('stages', stFacts)}<a class="btn sm" data-view="report">Full report</a></span></div>${aiOut('stages', stFacts)}
       <div class="stages3">${stageWinners(items).map((b) => { const m = METRIC[b.key]; const kpi = STAGE_KPI[b.st]; const stSpend = tot(list.filter((c) => c.stage === b.st)).spend; const dir = (kpi.better === 'down' && b.key === kpi.key) ? 'lower is better' : 'higher is better';
         const who = (x, lbl, cls) => (x ? `<div class="sw ${cls}" data-open="${esc(x.c.key)}">${preview(x.c, 'cr')}<div style="min-width:0;flex:1"><div class="sw-l">${lbl}</div><div class="sw-n" title="${esc(x.c.name)}">${esc(x.c.name)}</div><div class="sw-i">${chDot(x.c.channel)}${esc(x.c.channel)} · ${esc(x.c.format)} · ${fmtM('spend', x.v.spend)} spend</div></div><div class="sw-v"><b>${fmtM(b.key, x.v[b.key])}</b><span>${m.label}</span></div></div>` : '');
         const empty = !b.all ? `No ${b.st.toLowerCase()} creatives ran in this period.` : !b.n ? `${b.all} ran, none with enough data to rank yet.` : b.n === 1 ? 'Only one creative has enough data, so there is nothing to rank it against.' : '';
@@ -353,7 +356,7 @@ function renderOverview() {
           ${b.best ? who(b.best, 'Strongest', 'best') + (b.worst ? who(b.worst, 'Weakest', 'worst') : '') : ''}${empty ? `<div class="stg-empty">${I.info}<span>${empty}</span></div>` : ''}</div>`; }).join('')}</div></section>
     <div class="grid2">
       <div class="stack">
-        <section class="card fill"><div class="ch"><div><h3>From impression to purchase</h3><div class="sub">Site activity · ${SOURCES[S.source].label}${S.nums.compare ? ` · change = step rate vs ${esc(cmpShort())}` : ''}</div></div></div>
+        <section class="card fill"><div class="ch"><div><h3>From impression to purchase</h3><div class="sub">Site activity · ${SOURCES[S.source].label}${S.nums.compare ? ` · change = step rate vs ${esc(cmpShort())}` : ''}</div></div><span class="right">${aiBtn('funnel', fnFacts)}</span></div>${aiOut('funnel', fnFacts)}
           <table class="ft"><thead><tr><th>Stage</th><th>Step conversion</th><th class="r">Volume</th><th class="r">Change</th></tr></thead><tbody>
           ${fs.map((s, j) => { const r = rate(fs, j); const pr = rate(fp, j); const ch = r != null && pr ? (r - pr) / pr : null; const cls = ch == null ? 'flat' : Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'good' : 'bad';
             return `<tr class="${j === worst ? 'worst' : ''}"><td class="stage" data-tip="${esc(METRIC[s.k].def)}">${s.l}</td><td class="conv">${j === 0 ? '<span class="start">Starting volume</span>' : r == null ? `<span class="start na" data-tip="${esc(s.na || 'No data')}">No data</span>` : `<div class="rate">${fmt(r, 'pct2')}</div><div class="rb"><span style="width:${Math.max(1, r * 100)}%"></span></div>`}</td><td class="r vol">${s.v == null ? `<span class="na" data-tip="${esc(s.na || '')}">–</span>` : fmtM(s.k, s.v)}</td><td class="r chg ${cls}">${j === 0 || ch == null || !Number.isFinite(ch) ? '—' : fmtPct(ch)}</td></tr>`; }).join('')}
@@ -414,9 +417,14 @@ async function drawMain(list, weekVals) {
 
 // ================================================================ creatives page
 function renderCreatives() {
-  const list = filtered();
+  const list = filtered(); const t = tot(list); const pt = tot(list, 'compare'); const fat = fatigueMap();
+  const rows = list.map((c) => ({ c, v: vals(c), pv: S.nums.compare ? vals(c, 'compare') : null })).filter((x) => x.v.spend > 0).sort((a, b) => b.v.spend - a.v.spend);
+  const crFacts = { ...factsPeriod(), creatives: list.length, active: list.filter(isLive).length, totals: factsTotals(t, pt, ['spend', 'impressions', 'clicks', 'ctr', 'atc', 'purchases', 'revenue', 'twRoas']),
+    topBySpend: rows.slice(0, 12).map((x) => ({ name: x.c.name, id: x.c.id, channel: x.c.channel, stage: x.c.stage, format: x.c.format, status: x.c.status, fatigue: fat.has(x.c.key) ? fat.get(x.c.key).text : null, spend: roundv(x.v.spend), spendChangePct: chgPct('spend', x.v.spend, x.pv?.spend), ctr: roundv(x.v.ctr), ctrChangePct: chgPct('ctr', x.v.ctr, x.pv?.ctr), atc: roundv(x.v.atc), twRoas: roundv(x.v.twRoas), twRoasChangePct: chgPct('twRoas', x.v.twRoas, x.pv?.twRoas) })),
+    bestCtrWithVolume: rows.filter((x) => x.v.impressions > 5000 && !isNA(x.v.ctr)).sort((a, b) => b.v.ctr - a.v.ctr).slice(0, 3).map((x) => ({ name: x.c.name, channel: x.c.channel, ctr: roundv(x.v.ctr), impressions: roundv(x.v.impressions) })),
+    bestRoasWithSpend: rows.filter((x) => x.v.spend >= 100 && !isNA(x.v.twRoas) && x.v.twRoas != null).sort((a, b) => b.v.twRoas - a.v.twRoas).slice(0, 3).map((x) => ({ name: x.c.name, channel: x.c.channel, twRoas: roundv(x.v.twRoas), spend: roundv(x.v.spend) })) };
   $('#app').innerHTML = `${head('Creatives', `Every Meta ad, Google ad and Performance Max asset group on its own · ${list.length} match · ${esc(range(S.start, S.end))}`)}
-    <section class="card">${levelTable(list)}${pager(list)}</section>
+    <section class="card"><div class="ch"><div><h3>${S.level === 'creatives' ? 'Every creative on its own' : 'Grouped by ' + (LEVELS.find(([v]) => v === S.level)?.[1] || S.level).toLowerCase()}</h3><div class="sub">${list.length} creatives · ${esc(range(S.start, S.end))}</div></div><span class="right">${aiBtn('creatives', crFacts)}</span></div>${aiOut('creatives', crFacts)}${levelTable(list)}${pager(list)}</section>
     <p class="foot">Names repeat, so the ID is always shown. “–” = the sandbox has no data for it (hover for why). Sandbox data.</p>`;
   bind();
 }
@@ -488,6 +496,10 @@ function openPanel(key) {
   const v = vals(c); const pv = S.nums.compare ? vals(c, 'compare') : {}; const r = ratioNow();
   const fat = fatigueMap().get(key); const p = c.preview || {}; const tw = v._tw; const ga = v._ga; const pp = v._p; const on = isLive(c);
   const wl = { '1_day': '1 day', '7_days': '7 days', '14_days': '14 days', '28_days': '28 days', lifetime: 'lifetime' };
+  const cFacts = { ...factsPeriod(), creative: { name: c.name, id: c.id, channel: c.channel, format: c.format, stage: c.stage, stageWhy: c.stageWhy, campaign: c.campaign, audience: c.audience || null, market: c.market || null, product: c.product || null, status: c.status, ran: c.firstDay ? `${c.firstDay} to ${c.lastDay}` : null, copy: c.copy?.title || c.copy?.body ? `${c.copy.title || ''} ${c.copy.body || ''}`.trim().slice(0, 300) : null, fatigue: fat ? fat.text : null, inTripleWhale: !!c.inTripleWhale, inGa4: !!c.inGa4 },
+    metrics: factsTotals(v, S.nums.compare ? pv : null, COLSETS.all.filter((k) => !isNA(v[k]))), noData: COLSETS.all.filter((k) => isNA(v[k])).map((k) => `${METRIC[k].label}: ${v[k].na}`),
+    weekly: (S.weekly?.series?.[key] || []).map((x) => ({ week: x.w, inPeriod: x.w >= S.start && x.w <= S.end, spend: Math.round(x.spend), impressions: x.impressions, clicks: x.clicks, atc: x.atc, twRevenue: Math.round(x.twRevenue || 0) })),
+    sources: { platform: { spend: roundv(pp.spend), atc: pp.atc, purchases: c.platform === 'Meta' ? 'not sent' : roundv(pp.purchases), revenue: c.platform === 'Meta' ? 'not sent' : roundv(pp.revenue) }, tripleWhale: c.inTripleWhale ? { spend: roundv(tw.spend), sessions: tw.sessions, atc: tw.atc, orders: roundv(tw.orders), revenue: roundv(tw.revenue) } : null, ga4: c.inGa4 ? { sessions: ga.sessions, atc: ga.atc, purchases: roundv(ga.purchases), revenue: roundv(ga.revenue) } : null } };
   const stat = (k) => `<div class="stat ${S.pmetric === k ? 'sel-a' : ''}" data-ptile="${k}"><div class="l"><span data-tip="${esc(METRIC[k].def)}">${METRIC[k].label}</span></div><div class="v">${isNA(v[k]) ? `<span class="na" data-tip="${esc(v[k].na)}">No data</span>` : fmtM(k, v[k])}</div><div class="f">${isNA(v[k]) ? '' : dl(k, v[k], pv[k])}</div></div>`;
   $('#panel').innerHTML = `<div class="p-h"><span class="ic">${p.image ? `<img src="${esc(p.image)}" alt="" onerror="this.remove()">` : 'F'}</span>
       <div style="min-width:0;flex:1"><h2>${esc(c.name)} <span class="tag ${on ? 'good' : ''}">${statusText(c)}</span>${fat ? '<span class="tag warn">Fatigue</span>' : ''}</h2>
@@ -496,7 +508,7 @@ function openPanel(key) {
     <div class="p-sub"><span class="pill" style="height:32px;font-size:12px;cursor:default">${I.cal}${dNum(S.start)} – ${dNum(S.end)}</span><span class="pill" style="height:32px;font-size:12px;cursor:default">${I.attr}TW ${esc(S.model)} · ${esc(wl[S.window] || S.window)}</span><span class="sandbox">Sandbox data</span><span class="muted small" style="margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%">Campaign: ${esc(c.campaign)}${c.group ? ` · ${c.platform === 'Meta' ? 'Ad set' : 'Ad group'}: ${esc(c.group)}` : ''}</span></div>
     <div class="p-b">
       ${fat ? `<div class="callout warn">⚠ <div><b>Fatigue signs.</b> ${esc(fat.text)}.</div></div>` : ''}
-      <section class="card"><div class="ch"><div><h3>Performance by week</h3><div class="sub">values for ${esc(range(S.start, S.end))}${S.nums.compare ? ` vs ${esc(cmpName())}` : ''} · pick a metric to graph it, blue = selected weeks</div></div></div>
+      <section class="card"><div class="ch"><div><h3>Performance by week</h3><div class="sub">values for ${esc(range(S.start, S.end))}${S.nums.compare ? ` vs ${esc(cmpName())}` : ''} · pick a metric to graph it, blue = selected weeks</div></div><span class="right">${aiBtn('creative', cFacts)}</span></div>${aiOut('creative', cFacts)}
         <div class="stats p">${PTILES.map(stat).join('')}</div><div class="chart" id="pchart"></div></section>
       <section class="card"><div class="ch"><h3>The creative</h3><span class="right muted small">${p.video ? `Video${p.youtubeId ? ` · YouTube ${esc(p.youtubeId)}` : ''} · ` : ''}sandbox placeholder preview</span></div><div class="prev-grid">${preview(c, 'prev')}
         <dl class="facts"><dt>${c.key.startsWith('pmax') ? 'Asset group ID' : 'Ad ID'}</dt><dd><b>${esc(c.id)}</b></dd>${c.creativeId && c.creativeId !== c.id ? `<dt>Creative ID</dt><dd>${esc(c.creativeId)}</dd>` : ''}
@@ -532,7 +544,10 @@ function openPanel(key) {
 }
 function closePanel() { S.open = null; writeHash(); $('#panel').classList.remove('open'); $('#scrim').classList.remove('on'); document.querySelectorAll('tr.sel-row').forEach((x) => x.classList.remove('sel-row')); }
 $('#scrim').onclick = closePanel;
-$('#panel').addEventListener('click', (e) => { if (e.target.closest('.x')) return closePanel(); const t = e.target.closest('[data-ptile]'); if (t) { S.pmetric = t.dataset.ptile; openPanel(S.open); } });
+$('#panel').addEventListener('click', (e) => { if (e.target.closest('.x')) return closePanel(); const t = e.target.closest('[data-ptile]'); if (t) { S.pmetric = t.dataset.ptile; openPanel(S.open); return; }
+  const g = e.target.closest('[data-aigen]'); if (g) { aiRun(g, () => openPanel(S.open)); return; }
+  const c = e.target.closest('[data-aiclear]'); if (c) { delete AI_OUT[c.dataset.aiclear]; openPanel(S.open); return; }
+  if (e.target.closest('[data-view="settings"]')) { closePanel(); S.page = 'settings'; writeHash(); render(); } });
 
 // ================================================================ weekly report
 function steps(list, which) {
@@ -653,9 +668,10 @@ async function drawAttrModels(list) {
   const clickModels = M.filter((m) => m !== 'Total Impact'); const maxOrders = Math.max(...clickModels.map((m) => totals[m].orders));
   const sig = (m) => chans.map((ch) => `${agg[ch][m].orders}|${Math.round(agg[ch][m].revenue)}`).join(',');
   const identical = clickModels.length > 1 && clickModels.every((m) => sig(m) === sig(clickModels[0]));
-  el.innerHTML = `<div class="ch"><div><h3>Cross-channel: first touch to last touch</h3><div class="sub">the same orders credited under ${M.length} Triple Whale models, ${esc(S.window.replace('_', ' '))} window · a channel with more credit on First Click than on Last Click <b>opens</b> journeys; the reverse <b>closes</b> them · ${esc(range(S.start, S.end))}</div></div></div>
+  const atFacts = { ...factsPeriod(), models: M, note: 'Total Impact also counts ads seen but not clicked; the other four are click models', identicalClickModels: identical, channels: chans.map((ch) => ({ channel: ch, role: role(ch)[0], byModel: Object.fromEntries(M.map((m) => [m, { orders: roundv(agg[ch][m].orders), revenue: Math.round(agg[ch][m].revenue), sharePct: Math.round(share(ch, m) * 1000) / 10 }])) })), totals: Object.fromEntries(M.map((m) => [m, { orders: roundv(totals[m].orders), revenue: Math.round(totals[m].revenue) }])) };
+  el.innerHTML = `<div class="ch"><div><h3>Cross-channel: first touch to last touch</h3><div class="sub">the same orders credited under ${M.length} Triple Whale models, ${esc(S.window.replace('_', ' '))} window · a channel with more credit on First Click than on Last Click <b>opens</b> journeys; the reverse <b>closes</b> them · ${esc(range(S.start, S.end))}</div></div><span class="right">${anyOrders ? aiBtn('attribution', atFacts) : ''}</span></div>
     ${!anyOrders ? '<div class="empty">No Triple Whale orders in this selection under any model.</div>' : `
-    <div class="chart" id="attr-slope"></div>
+    <div class="chart" id="attr-slope"></div>${aiOut('attribution', atFacts)}
     <div class="legend" style="margin-top:6px">${M.map((m) => `<span><b>${esc(m)}</b>&nbsp;${fmt(totals[m].orders, 'dec1')} orders · ${fmt(totals[m].revenue, 'money')}</span>`).join('')}</div>
     <p class="muted small" style="margin:8px 0 0">Each line is a channel's share of the orders a model credits. Falling left to right = opens journeys; rising = closes them; flat = the models agree. Total Impact, after the divider, also counts ads that were seen but not clicked, so it is on a different basis.</p>
     <div class="tw" style="margin-top:14px"><table class="t rt"><thead><tr><th class="l">Channel</th><th class="l">Role</th>${M.map((m) => `<th>${esc(m)}</th>`).join('')}</tr></thead><tbody>
@@ -737,15 +753,32 @@ document.addEventListener('click', async (e) => {
     catch (err) { setMsg = { ai: { ok: false, text: err.message } }; }
     render(); return;
   }
-  if ((x = t.closest('[data-aigen]'))) { x.disabled = true; x.textContent = 'Writing…'; const box = $('#aibox'); try { const r = await api('/api/ai/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ facts: JSON.parse(x.dataset.facts) }) }); AI_OUT[x.dataset.facts] = r; render(); } catch (err) { if (box) box.insertAdjacentHTML('beforeend', `<div class="smsg bad">${esc(err.message)}</div>`); x.disabled = false; x.textContent = 'Write AI summary'; } return; }
+  if ((x = t.closest('[data-aigen]'))) { aiRun(x, render); return; }
+  if ((x = t.closest('[data-aiclear]'))) { delete AI_OUT[x.dataset.aiclear]; render(); return; }
 });
 document.getElementById('app').addEventListener('change', (e) => { if (e.target.id === 'ai-provider') { const p = SET?.ai.providers.find((q) => q.id === e.target.value); if (p) { $('#ai-model').placeholder = p.models[0]; $('#ai-model').value = ''; $('#ai-url').placeholder = p.url; $('#ai-url').value = p.needsUrl ? p.url : ''; $('#ai-models').innerHTML = p.models.map((m) => `<option value="${esc(m)}">`).join(''); $('#ai-key').placeholder = p.noKey ? 'not needed' : p.keyHint; } } });
 const AI_OUT = {};
-function aiBlock(facts) {
-  const key = JSON.stringify(facts); const out = AI_OUT[key];
-  if (!S.info.aiEnabled) return `<div class="aibox off"><div class="eyebrow">AI summary · off</div><p class="prose small" style="margin:6px 0 0">Switch on a provider in <a class="rl" data-view="settings">Settings</a> to add an AI-written summary here. The summary above is written by fixed rules and stays either way.</p></div>`;
-  return `<div class="aibox" id="aibox"><div class="eyebrow">AI summary · written by ${out ? esc(out.provider) + ' · ' + esc(out.model) : 'your AI provider'} from the numbers above</div>${out ? `<p class="prose" style="margin:8px 0 6px">${esc(out.text)}</p><p class="muted small" style="margin:0">Check it against the tables: the model only saw the figures in this report. Generated ${new Date(out.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.</p>` : `<p class="prose small" style="margin:6px 0 10px">One call to your provider with the figures in this report. Nothing else is sent.</p><button class="btn sm lime" data-aigen data-facts="${esc(key)}">Write AI summary</button>`}</div>`;
+const I_SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>';
+const AI_LABEL = `${I_SPARK} Summarise with AI`;
+/** "Summarise with AI" for one section: a button until the text is there, then the labelled text. The model only sees `facts`. */
+function aiPanel(kind, facts) {
+  const key = JSON.stringify([kind, facts]); const out = AI_OUT[key];
+  if (!S.info.aiEnabled) return `<a class="aibtn off" data-view="settings" data-tip="Switch on an AI provider in Settings to summarise this section">${AI_LABEL}</a>`;
+  if (!out) return `<button class="aibtn" data-aigen data-facts="${esc(key)}" data-tip="One call to ${esc(S.info.aiProvider || 'your provider')} with the figures in this section. Nothing else is sent.">${AI_LABEL}</button>`;
+  return `<div class="aibox"><div class="eyebrow">${I_SPARK} AI summary · ${esc(out.provider)} · ${esc(out.model)} · from the figures in this section only</div><p class="prose" style="margin:6px 0 4px">${esc(out.text)}</p><p class="muted small" style="margin:0">Check it against the numbers shown. Generated ${new Date(out.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. <a class="lnk" data-aiclear="${esc(key)}">Hide</a></p></div>`;
 }
+const aiBtn = (kind, facts) => (AI_OUT[JSON.stringify([kind, facts])] ? '' : aiPanel(kind, facts));
+const aiOut = (kind, facts) => (AI_OUT[JSON.stringify([kind, facts])] ? aiPanel(kind, facts) : '');
+function aiBlock(facts) { return `<div class="aiwrap">${aiPanel('report', facts)}</div>`; }
+async function aiRun(x, after) {
+  x.disabled = true; x.textContent = 'Writing…'; const [kind, facts] = JSON.parse(x.dataset.facts);
+  try { AI_OUT[x.dataset.facts] = await api('/api/ai/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, facts }) }); after(); }
+  catch (err) { x.insertAdjacentHTML('afterend', `<span class="smsg bad" style="display:inline-block;margin-left:8px">${esc(err.message)}</span>`); x.disabled = false; x.innerHTML = AI_LABEL; }
+}
+const roundv = (v) => (v == null || isNA(v) ? null : Math.round(v * 10000) / 10000);
+const chgPct = (k, cur, prev) => { const c = S.nums.compare && prev != null && cur != null && !isNA(prev) && !isNA(cur) ? change(k, cur, prev, ratioNow()) : null; return c && c.pct != null && Number.isFinite(c.pct) ? Math.round(c.pct * 1000) / 10 : null; };
+function factsPeriod() { const { cur, cmp } = resolve(); return { label: 'Sandbox data (synthetic)', period: { start: cur.start, end: cur.end, timezone: S.info.timezone }, comparison: cmp ? { start: cmp.start, end: cmp.end, note: ratioNow() !== 1 ? 'totals per week' : null } : null, attribution: { model: S.model, window: S.window, siteSource: SOURCES[S.source].label }, filters: { channels: [...S.channels], search: S.q || null } }; }
+function factsTotals(t, pt, keys) { return Object.fromEntries(keys.map((k) => [k, { value: roundv(t[k]), changePct: chgPct(k, t[k], pt?.[k]) }])); }
 
 // ================================================================ events
 let qFocus = null;

@@ -550,7 +550,13 @@ body { letter-spacing: -.01em; }
 .sform { display: grid; gap: 12px; } .sform label { display: grid; gap: 5px; } .sform label > span { font-size: 12px; font-weight: 600; color: var(--ink-2); } .sform .sin { width: 100%; min-width: 0; }
 .srow-switch { display: flex !important; align-items: center; justify-content: space-between; padding: 8px 0; }
 .sactions { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
-.aibox { margin: 16px 0 6px; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+.aibox { margin: 4px 0 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid #d6dfeb; background: linear-gradient(180deg, #f7f9fc, #fff); }
+.aibox .eyebrow { display: flex; align-items: center; gap: 6px; } .aibox .eyebrow svg { width: 13px; height: 13px; fill: var(--lime); }
+.aibtn { height: 32px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid #cfd9e6; background: #fff; color: var(--lime-dark); font: inherit; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.aibtn svg { width: 14px; height: 14px; fill: var(--lime); } .aibtn:hover { background: var(--lime-2); border-color: #b9c8dc; } .aibtn:disabled { opacity: .6; cursor: progress; }
+.aibtn.off { color: var(--ink-3); border-style: dashed; } .aibtn.off svg { fill: var(--ink-3); }
+.aiwrap { margin: 16px 0 6px; } .aiwrap .aibox { margin: 0; } .rdoc .aibtn { height: 36px; font-size: 13px; }
+@media print { .aibtn { display: none !important; } }
 .aibox.off { background: var(--card-2); }
 @media print { .aibox.off, .aibox button { display: none !important; } }
 

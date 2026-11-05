@@ -141,15 +141,25 @@ export async function saveAi(next) {
   return { ok: true };
 }
 
-const SYSTEM = `You write the weekly paid-creative summary for Fabergé's marketing team. You are given the exact numbers the report shows. Write 120-180 words of plain English for a marketer: what happened, which creatives work at which funnel stage, where people drop off, and what to do this week. Use only the numbers given; never invent figures, never give causes the data cannot show. Say "sandbox data" once. No headings, no bullet lists, no markdown.`;
+const BASE = `You help Fabergé's marketing team read their paid-creative dashboard. You are given the exact numbers a section of the dashboard shows, as JSON. Use only those numbers; never invent figures, never claim causes the data cannot show, and say when a sample is too small to trust. Plain English for a marketer. No headings, no bullet lists, no markdown. Say "sandbox data" once.`;
+const KINDS = {
+  report: `${BASE} Write 120-180 words: what happened this period, which creatives work at which funnel stage, where people drop off, and what to do this week.`,
+  overview: `${BASE} Write 70-110 words on the period as a whole: spend and results against the comparison, which channel carried the spend and whether its efficiency held, and the one number a marketer should look at first.`,
+  stages: `${BASE} Write 70-110 words on which creatives work at which funnel stage. Each stage is judged on its own metric (CPM for awareness, CTR for consideration, Triple Whale ROAS for conversion). Name the strongest and weakest per stage and what that suggests, without comparing across stages.`,
+  funnel: `${BASE} Write 60-100 words on where people drop off between impression and purchase: the largest drop, how step rates moved against the comparison, and what the revenue-versus-spend line means.`,
+  creatives: `${BASE} Write 70-110 words on this table of creatives: where the spend concentrates, which creatives stand out for better or worse on the key metrics, and which flags (fatigue, no orders, small sample) matter most.`,
+  attribution: `${BASE} Write 80-120 words on how order credit moves between channels across the Triple Whale attribution models. If the click-based models credit the same orders to the same ads, say plainly that every order had a single paid click and no channel can be called an opener or closer. Explain what Total Impact adds. Flag small samples.`,
+  creative: `${BASE} Write 70-110 words on this one creative: how it did in the period against the comparison, its weekly trend, how it compares with its own funnel stage, any flags, and the single next step the rules suggest. Refer to it by name.`,
+};
 const cache = new Map();
 const recent = [];
-export async function summary(facts) {
+export async function summary(facts, kind = 'report') {
+  const SYSTEM = KINDS[kind] || KINDS.report;
   if (!ai.enabled || !ai.provider) throw new Error('AI summary is switched off. Turn it on in Settings.');
   if (!facts || typeof facts !== 'object' || Array.isArray(facts) || JSON.stringify(facts).length > 20000) throw new Error('Report facts are missing or too large.');
   const now = Date.now(); while (recent.length && recent[0] < now - 60000) recent.shift(); if (recent.length >= 10) throw new Error('Too many AI requests in a minute; try again shortly.'); recent.push(now);
-  const key = JSON.stringify([ai.provider, ai.model, facts]); if (cache.has(key)) return cache.get(key);
-  const r = await complete(ai, SYSTEM, `Numbers for the report (JSON):\n${JSON.stringify(facts, null, 1)}`);
+  const key = JSON.stringify([ai.provider, ai.model, kind, facts]); if (cache.has(key)) return cache.get(key);
+  const r = await complete(ai, SYSTEM, `Numbers shown in this section (JSON):\n${JSON.stringify(facts, null, 1)}`, 700);
   const out = { text: r.text, provider: PROVIDERS[ai.provider].label, model: r.model, at: new Date().toISOString() };
   if (cache.size > 50) cache.clear(); cache.set(key, out); return out;
 }
