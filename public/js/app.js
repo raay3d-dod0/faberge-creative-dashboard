@@ -153,7 +153,13 @@ function dl(key, cur, prev) {
   return `<span class="d ${k}" data-tip="vs ${esc(cmpName())}: ${esc(fmtM(key, c.base))}${m?.kind === 'sum' && ratioNow() !== 1 ? ' (scaled to the same number of days)' : ''}">${c.pct > 0.005 ? '↑' : c.pct < -0.005 ? '↓' : ''}${fmtPct(c.pct).replace(/^[+−±]/, '')}</span>`;
 }
 const v$ = (key, v) => (isNA(v) ? `<span class="na" data-tip="${esc(v.na)}">–</span>` : fmtM(key, v));
-const chDot = (ch) => `<i class="dot" style="background:${CH_COLOR[ch] || '#7a8a94'}"></i>`;
+const LOGO = {
+  meta: '<svg class="plogo" viewBox="0 0 24 24" aria-label="Meta"><path fill="#0081FB" d="M6.8 5C4.1 5 2 8.7 2 13.2 2 16.1 3.4 18 5.6 18c1.6 0 2.8-1 4.3-3.5L12 11l2.1 3.5C15.6 17 16.8 18 18.4 18c2.2 0 3.6-1.9 3.6-4.8C22 8.7 19.9 5 17.2 5c-1.6 0-2.9 1.1-4.4 3.5L12 9.9l-.8-1.4C9.7 6.1 8.4 5 6.8 5zm0 2.4c.8 0 1.7.9 3 3.1l.8 1.4-1.6 2.6c-1 1.6-1.6 2.1-2.4 2.1-.9 0-1.4-.9-1.4-2.6 0-3.4 1-6.6 1.6-6.6zm10.4 0c.6 0 1.6 3.2 1.6 6.6 0 1.7-.5 2.6-1.4 2.6-.8 0-1.4-.5-2.4-2.1l-1.6-2.6.8-1.4c1.3-2.2 2.2-3.1 3-3.1z"/></svg>',
+  google: '<svg class="plogo" viewBox="0 0 24 24" aria-label="Google Ads"><path fill="#FBBC04" d="M3.5 15.2 10 3.9a3.4 3.4 0 0 1 5.9 3.4L9.4 18.6a3.4 3.4 0 1 1-5.9-3.4z"/><path fill="#4285F4" d="M14.1 3.9a3.4 3.4 0 0 1 4.6 1.3l2.9 5a3.4 3.4 0 1 1-5.9 3.4l-2.9-5a3.4 3.4 0 0 1 1.3-4.7z"/><circle fill="#34A853" cx="6.4" cy="16.9" r="3.4"/></svg>',
+  youtube: '<svg class="plogo" viewBox="0 0 24 24" aria-label="YouTube"><rect x="2" y="5" width="20" height="14" rx="4" fill="#FF0000"/><path fill="#fff" d="M10 9v6l5-3z"/></svg>',
+};
+const chLogo = (ch) => (ch === 'Meta' ? LOGO.meta : ch === 'YouTube' ? LOGO.youtube : LOGO.google);
+const chDot = (ch) => chLogo(ch);
 const axisFmt = (key) => (v) => { const f = METRIC[key].fmt; return f === 'money' || f === 'money2' ? fmt(v, Math.abs(v) < 10 && v !== 0 ? 'money2' : 'money') : f === 'pct2' ? fmt(v, 'pct2') : f === 'roas' ? fmt(v, 'roas') : fmt(v, 'int'); };
 function preview(c, cls) {
   const p = c.preview || {};
