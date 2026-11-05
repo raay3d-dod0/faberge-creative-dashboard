@@ -61,7 +61,7 @@ export function suggest(c, v, prevV, fat, stageMedians, info) {
     if (roas != null && twOrders >= SMALL.purchases && roas >= Math.max(1, (med.twRoas || 0) * 1.25)) return { action: 'Scale', why: `TW ROAS ${fmt(roas, 'roas')} on ${fmt(twOrders, 'dec1')} orders, above the stage median ${fmt(med.twRoas || 0, 'roas')}.` };
     const cpatc = v.atc && !isNA(v.atc) && v.atc > 0 ? v.spend / v.atc : null;
     if (!twOrders && v.spend >= 3 * (med.spendPerCreative || 0) && v.spend > 500) return { action: 'Review / pause', why: `${fmt(v.spend, 'money')} spent with no Triple Whale orders in this period${cpatc ? `; ${fmt(cpatc, 'money')} per add to cart` : ''}.` };
-    if (twOrders > 0 && twOrders < SMALL.purchases) return { action: 'Keep', why: `${fmt(twOrders, 'dec1')} orders so far — too few to rank; keep collecting data.` };
+    if (twOrders > 0 && twOrders < SMALL.purchases) return { action: 'Keep', why: `${fmt(twOrders, 'dec1')} ${twOrders === 1 ? 'order' : 'orders'} so far — too few to rank; keep collecting data.` };
   }
   const kv = val(v[k.key]); const m = med[k.key];
   if (kv != null && m) {
