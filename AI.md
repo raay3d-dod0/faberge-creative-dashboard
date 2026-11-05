@@ -3,12 +3,14 @@
 ## Tools
 * **Claude Code** (Anthropic, model Claude Opus 5.5) in my terminal: explored the sandbox APIs, wrote all the code, ran the checks, took headless-browser screenshots to review the screens, and drafted these documents.
 * **Chrome (headless, via Playwright)**: screenshots for review and the screen recording for the video.
-* Video: _to fill in — recording, voice / subtitles tools used_.
+* Video: screen recording driven by a Playwright script in headless Chrome (so every click is reproducible), English subtitles burnt in with ffmpeg; no voice-over.
 * No AI runs inside the tool. The summary, fatigue flags and suggested next steps are fixed rules written in code (`public/js/insights.js`) so every statement can be traced to a number.
 
 ## Where I decided
 * Build a separate, small tool instead of adding it to my own product, so the repository holds only this entry and the judges can run it with one command.
-* _To fill in: the other calls you made (e.g. default Triple Whale model, which rules to keep, what to show first)._
+* The look of the tool. Five UI versions from the AI were rejected as generic ("AI slop"): a warm-paper theme, a Stripe-like theme, copies of Reddit Ads Manager, Shopify Analytics and Pinterest Ads. I then picked two reference dashboards (Finexy and Monetra, fintech dashboards on Dribbble) and asked for that shape with our data mapped onto it, and reviewed every section one by one: separate blocks for each top creative, a stage table for the funnel, platform logos, one quiet blue instead of lime, darker text, the blue stat card acting as the chart selector.
+* What marketers can mix on the chart: I asked for mix-and-match metrics and for the AI to work out which combinations read correctly; the rules it proposed (totals as bars, rates as lines, up to three metrics on two axes, shared axis only for a shared unit) and the six presets are what shipped.
+* Keeping Triple Whale Triple Attribution, lifetime window as the default, and showing the same creative from the platform, Triple Whale and GA4 side by side rather than picking one truth.
 
 ## Where the AI decided, and I checked
 * How to read each API (fields, joins between Meta / Google / Triple Whale / GA4), the funnel-stage rules, the metric definitions, and the layout. Each rule is shown in the tool (hover a stage, a column or an "n/a").
