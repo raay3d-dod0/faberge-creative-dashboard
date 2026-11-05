@@ -85,6 +85,12 @@ export async function handler(req, res) {
       if (u.pathname === '/api/weekly') return send(res, 200, await weekly(snap, model, window));
       if (u.pathname === '/api/settings' && req.method === 'GET') return send(res, 200, settingsView(snap.status));
       if (u.pathname.startsWith('/api/settings/') || u.pathname === '/api/ai/summary') {
+        // Settings can only be changed by the dashboard itself: same-origin JSON POST, plus SETTINGS_TOKEN when one is set.
+        if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+        if (!/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'Send JSON' });
+        const origin = req.headers.origin || (req.headers.referer ? new URL(req.headers.referer).origin : null);
+        if (!origin || new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Settings can only be changed from the dashboard page.' });
+        if (process.env.SETTINGS_TOKEN && req.headers['x-settings-token'] !== process.env.SETTINGS_TOKEN) return send(res, 401, { error: 'Settings token required.' });
         const body = await readJson(req);
         try {
           if (u.pathname === '/api/settings/test') return send(res, 200, await testConnection(body.key, String(body.value || '').trim()));

@@ -43,10 +43,12 @@ export function readOnlyFs() { try { fs.accessSync(config.root, fs.constants.W_O
 
 /** Write KEY=value into .env, keeping everything else. */
 export function writeEnv(key, value) {
+  if (!/^[A-Z0-9_]+$/.test(key)) throw new Error('Invalid setting name.');
+  if (/[\r\n\0]/.test(String(value))) throw new Error('Invalid value.');
   let text = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : '';
   const line = `${key}=${value}`;
   const re = new RegExp(`^\\s*${key}\\s*=.*$`, 'm');
-  text = re.test(text) ? text.replace(re, line) : `${text.replace(/\n?$/, '\n')}${line}\n`;
+  text = re.test(text) ? text.replace(re, () => line) : `${text.replace(/\n?$/, '\n')}${line}\n`;
   fs.writeFileSync(envFile, text, { mode: 0o600 });
   process.env[key] = value;
 }
@@ -63,16 +65,17 @@ export function settingsView(status) {
 }
 
 /** Try a new connection value: apply, call the probe, revert on failure. Returns the probe result. */
-export async function testConnection(key, value) {
+export async function testConnection(key, value, keep = false) {
   const c = CONNECTIONS.find((x) => x.key === key); if (!c) throw new Error(`Unknown setting ${key}`);
+  if (!value || value.length > 2000 || /[^\x21-\x7e]/.test(value)) throw new Error('Value must be printable characters without spaces.');
   const before = current(c); c.apply(value);
-  try { const t = Date.now(); const r = await c.test(); return { ok: true, ms: Date.now() - t, sample: summarise(r) }; } catch (e) { c.apply(before); throw e; }
+  try { const t = Date.now(); const r = await c.test(); if (!keep) c.apply(before); return { ok: true, ms: Date.now() - t, sample: summarise(r) }; } catch (e) { c.apply(before); throw e; }
 }
 const summarise = (r) => { if (!r) return null; if (Array.isArray(r)) return `${r.length} rows`; const o = r.name || r.descriptive_name || r.displayName || r.id; return o ? String(o) : 'ok'; };
 
 export async function saveConnection(key, value) {
   if (readOnlyFs()) throw new Error('This deployment has a read-only file system. Set the value as an environment variable in the hosting dashboard, then redeploy.');
-  const r = await testConnection(key, value);
+  const r = await testConnection(key, value, true);
   writeEnv(key, value);
   return r;
 }
@@ -81,18 +84,31 @@ export async function saveConnection(key, value) {
 async function post(url, headers, body, label) {
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 60000);
   try {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctrl.signal });
-    const text = await res.text(); let json; try { json = JSON.parse(text); } catch { json = { raw: text }; }
-    if (!res.ok) throw new Error(`${label} ${res.status}: ${json?.error?.message || json?.error || text.slice(0, 200)}`);
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctrl.signal, redirect: 'manual' });
+    if (res.status >= 300 && res.status < 400) throw new Error(`${label}: the provider tried to redirect; refused.`);
+    const text = await res.text(); let json; try { json = JSON.parse(text); } catch { json = {}; }
+    if (!res.ok) { const m = typeof json?.error?.message === 'string' ? json.error.message : typeof json?.error === 'string' ? json.error : 'request failed'; throw new Error(`${label} ${res.status}: ${String(m).slice(0, 160)}`); }
     return json;
   } finally { clearTimeout(t); }
 }
 
 /** One call: system + user prompt in, text out. Provider differences are kept here. */
+/** Only the provider's own host, or for Azure / Ollama a host that matches their pattern. Blocks sending keys anywhere else. */
+export function checkBaseUrl(provider, baseUrl) {
+  const p = PROVIDERS[provider]; if (!p) throw new Error('Choose an AI provider first.');
+  if (!baseUrl) return p.url;
+  let u; try { u = new URL(baseUrl); } catch { throw new Error('Base URL is not a valid URL.'); }
+  const h = u.hostname.toLowerCase();
+  if (provider === 'azure') { if (u.protocol !== 'https:' || !/\.openai\.azure\.com$/.test(h)) throw new Error('Azure base URL must be https://<resource>.openai.azure.com'); }
+  else if (provider === 'ollama') { if (!['localhost', '127.0.0.1', '[::1]', '::1'].includes(h)) throw new Error('Ollama base URL must point at localhost.'); }
+  else { const official = new URL(p.url).hostname; if (u.protocol !== 'https:' || h !== official) throw new Error(`${p.label} is only called at ${p.url}.`); }
+  return `${u.origin}${u.pathname.replace(/\/$/, '')}`;
+}
 export async function complete(s, system, user, maxTokens = 1200) {
   const p = PROVIDERS[s.provider]; if (!p) throw new Error('Choose an AI provider first.');
   if (!p.noKey && !s.apiKey) throw new Error('Add the provider API key first.');
-  const model = s.model || p.models[0]; const base = (s.baseUrl || p.url).replace(/\/$/, '');
+  if (s.model && !/^[A-Za-z0-9._:\/-]{1,80}$/.test(s.model)) throw new Error('Model id has unexpected characters.');
+  const model = s.model || p.models[0]; const base = checkBaseUrl(s.provider, s.baseUrl);
   if (s.provider === 'anthropic') {
     const r = await post(`${base}/v1/messages`, { 'x-api-key': s.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01' }, { model, max_tokens: maxTokens, system, fallbacks: 'default', messages: [{ role: 'user', content: user }] }, 'Anthropic');
     if (r.stop_reason === 'refusal') throw new Error(`Claude declined this request${r.stop_details?.explanation ? `: ${r.stop_details.explanation}` : ''}.`);
@@ -113,18 +129,25 @@ export async function complete(s, system, user, maxTokens = 1200) {
 
 export async function saveAi(next) {
   if (readOnlyFs()) throw new Error('This deployment has a read-only file system. Set AI_PROVIDER, AI_API_KEY, AI_MODEL, AI_BASE_URL and AI_ENABLED as environment variables instead.');
-  const s = { ...ai, ...next }; if (next.apiKey === undefined) s.apiKey = ai.apiKey;
+  if (next.provider && !PROVIDERS[next.provider]) throw new Error('Unknown provider.');
+  const s = { ...ai, ...next };
+  const destinationChanged = (next.provider || '') !== (ai.provider || '') || (next.baseUrl || '') !== (ai.baseUrl || '');
+  if (next.apiKey === undefined) { s.apiKey = destinationChanged ? '' : ai.apiKey; }
+  if (s.provider && !PROVIDERS[s.provider].noKey && !s.apiKey) throw new Error(destinationChanged ? 'Enter the API key again: the provider or base URL changed, and the stored key is never reused for a new destination.' : 'Add the provider API key first.');
   if (s.provider) await complete(s, 'Reply with the single word OK.', 'Connection test.', 8);
   Object.assign(ai, s);
   writeEnv('AI_PROVIDER', s.provider || ''); writeEnv('AI_MODEL', s.model || ''); writeEnv('AI_BASE_URL', s.baseUrl || ''); writeEnv('AI_ENABLED', s.enabled ? '1' : '0');
-  if (next.apiKey !== undefined) writeEnv('AI_API_KEY', s.apiKey || '');
+  if (next.apiKey !== undefined || destinationChanged) writeEnv('AI_API_KEY', s.apiKey || '');
   return { ok: true };
 }
 
 const SYSTEM = `You write the weekly paid-creative summary for Fabergé's marketing team. You are given the exact numbers the report shows. Write 120-180 words of plain English for a marketer: what happened, which creatives work at which funnel stage, where people drop off, and what to do this week. Use only the numbers given; never invent figures, never give causes the data cannot show. Say "sandbox data" once. No headings, no bullet lists, no markdown.`;
 const cache = new Map();
+const recent = [];
 export async function summary(facts) {
   if (!ai.enabled || !ai.provider) throw new Error('AI summary is switched off. Turn it on in Settings.');
+  if (!facts || typeof facts !== 'object' || Array.isArray(facts) || JSON.stringify(facts).length > 20000) throw new Error('Report facts are missing or too large.');
+  const now = Date.now(); while (recent.length && recent[0] < now - 60000) recent.shift(); if (recent.length >= 10) throw new Error('Too many AI requests in a minute; try again shortly.'); recent.push(now);
   const key = JSON.stringify([ai.provider, ai.model, facts]); if (cache.has(key)) return cache.get(key);
   const r = await complete(ai, SYSTEM, `Numbers for the report (JSON):\n${JSON.stringify(facts, null, 1)}`);
   const out = { text: r.text, provider: PROVIDERS[ai.provider].label, model: r.model, at: new Date().toISOString() };
