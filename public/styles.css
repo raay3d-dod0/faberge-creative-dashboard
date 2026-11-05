@@ -2,7 +2,7 @@
    floating icon rail, pill nav, white rounded cards, lime accent, dark-green hero card, lime-highlight bar chart. */
 :root {
   --frame: #d9dcd6; --app: #f3f4f1; --card: #ffffff; --card-2: #f6f7f4; --line: #e6e8e3; --ink: #0f1411; --ink-2: #2b332f; --ink-3: #4b5550;
-  --lime: #2f55b5; --lime-2: #e4ebf9; --lime-dark: #22418f; --green: #16284f; --green-2: #243f84; --good: #2c8a4b; --bad: #d94b3a; --warn: #d6a400; --warn-bg: #fff4c7; --warn-ink: #5a4300;
+  --lime: #2b4a7e; --lime-2: #e7edf5; --lime-dark: #1f3860; --green: #142640; --green-2: #22406b; --good: #2c8a4b; --bad: #d94b3a; --warn: #d6a400; --warn-bg: #fff4c7; --warn-ink: #5a4300;
   --r: 20px; --r-s: 12px; --shadow: 0 1px 2px rgba(16,20,17,.04), 0 6px 18px rgba(16,20,17,.04);
   font-family: Manrope, Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; line-height: 1.4; color: var(--ink); background: var(--frame);
   -webkit-font-smoothing: antialiased; font-feature-settings: 'tnum' 1, 'cv11' 1;
@@ -94,7 +94,10 @@ button, input { font: inherit; color: inherit; } button { cursor: pointer; borde
 .minis-h span { color: var(--ink-3); font-weight: 500; }
 .minis { display: flex; gap: 8px; overflow: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px 4px; }
 .minis::-webkit-scrollbar { display: none; }
-.mini { flex: 0 0 104px; border-radius: 14px; background: var(--card-2); padding: 10px 12px; cursor: pointer; }
+.mini { flex: 0 0 104px; border-radius: 14px; background: var(--card-2); padding: 10px 12px; cursor: pointer; position: relative; border: 1.5px solid transparent; }
+.mini.on { border-color: var(--lime); background: var(--lime-2); }
+.mini.dim { opacity: .5; }
+.mini .x { position: absolute; right: 10px; top: 10px; width: 20px; height: 20px; border-radius: 50%; background: var(--lime); color: #fff; display: grid; place-items: center; font-size: 11px; }
 .mini:hover { background: #edeeea; }
 .mini .l { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
 .mini .l span { overflow: hidden; text-overflow: ellipsis; } .mini .v { font-size: 14px; font-weight: 600; margin-top: 4px; white-space: nowrap; }
@@ -113,7 +116,7 @@ button, input { font: inherit; color: inherit; } button { cursor: pointer; borde
 .stat .v { font-size: 24px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; letter-spacing: -.02em; margin: auto 0 8px; }
 .stat .v .na { font-size: 14px; color: var(--ink-3); font-weight: 500; }
 .stat .f { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
-.stat.hero { background: linear-gradient(160deg, #2a4a99 0%, #1b2f66 60%, #14244f 100%); color: #fff; }
+.stat.hero { background: linear-gradient(160deg, #2b4a7e 0%, #1b3156 60%, #142640 100%); color: #fff; }
 .stat.hero:hover { filter: brightness(1.05); }
 .stat.hero .ico { background: rgba(255,255,255,.14); } .stat.hero .ico svg { stroke: #fff; }
 .stat.hero .f { color: rgba(255,255,255,.7); } .stat.hero .d { background: rgba(255,255,255,.14); color: #fff; }

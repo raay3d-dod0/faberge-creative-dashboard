@@ -264,7 +264,8 @@ function renderOverview() {
   const list = filtered(); const t = tot(list); const pt = tot(list, 'compare');
   const items = list.map((c) => ({ c, v: vals(c), pv: S.nums.compare ? vals(c, 'compare') : null }));
   const live = list.filter(isLive).length;
-  const chs = S.info.channels.map((ch) => { const cs = list.filter((c) => c.channel === ch); return { ch, cs, t: tot(cs), pt: tot(cs, 'compare') }; }).filter((x) => x.cs.length).sort((a, b) => b.t.spend - a.t.spend);
+  const chSel = clean('channels'); const saved = S.channels; S.channels = new Set(); const allCh = filtered(); S.channels = saved;
+  const chs = S.info.channels.map((ch) => { const cs = allCh.filter((c) => c.channel === ch); return { ch, cs, t: tot(cs), pt: tot(cs, 'compare'), on: chSel.has(ch) }; }).filter((x) => x.cs.length).sort((a, b) => b.t.spend - a.t.spend);
   const top = [...items].filter((x) => x.v.spend > 0 && !isNA(x.v[S.topSort]) && x.v[S.topSort] != null).sort((a, b) => b.v[S.topSort] - a.v[S.topSort]).slice(0, 6);
   const fat = fatigueMap();
   const fs = steps(list, 'current'); const fp = S.nums.compare ? steps(list, 'compare') : null;
@@ -281,8 +282,8 @@ function renderOverview() {
     <section class="card"><div class="spendcard"><div><div class="ch"><h3>Total spend</h3><span class="right"><span class="sel" style="cursor:default">£ GBP</span></span></div>
         <div class="big">${fmtM('spend', t.spend)}</div><div>${dl('spend', t.spend, pt?.spend) || ''}<span class="muted small">${S.nums.compare ? ` vs ${esc(cmpShort())}` : ''}</span></div><div class="muted small" style="margin-top:4px">${list.length} creatives ran · ${live} active now · ${esc(range(S.start, S.end))}</div>
         <div class="actions"><button class="btn lime" data-view="report">${I.doc} Weekly report</button><button class="btn" data-export="csv">${I.export} Export</button></div></div>
-      <div><div class="minis-h">Spend by channel <span>| ${chs.length} channels · click one to filter</span></div>
-        <div class="minis">${chs.map((x) => `<div class="mini" data-setdim="channels" data-val="${esc(x.ch)}" data-tip="Show only ${esc(x.ch)}"><div class="l">${chDot(x.ch)}<span>${esc(x.ch)}</span></div><div class="v">${fmtM('spend', x.t.spend)} ${dl('spend', x.t.spend, x.pt?.spend)}</div><div class="s ${x.cs.some(isLive) ? 'on' : 'off'}">${x.cs.filter(isLive).length}/${x.cs.length} active · CTR ${fmtM('ctr', x.t.ctr)}</div></div>`).join('')}</div></div></div></section>
+      <div><div class="minis-h">Spend by channel <span>| ${chs.length} channels · click one to filter, click again to clear</span></div>
+        <div class="minis">${chs.map((x) => `<div class="mini ${x.on ? 'on' : chSel.size ? 'dim' : ''}" data-setdim="channels" data-val="${esc(x.ch)}" data-tip="${x.on ? 'Clear the channel filter' : `Show only ${esc(x.ch)}`}">${x.on ? '<span class="x">✕</span>' : ''}<div class="l">${chDot(x.ch)}<span>${esc(x.ch)}</span></div><div class="v">${fmtM('spend', x.t.spend)} ${dl('spend', x.t.spend, x.pt?.spend)}</div><div class="s ${x.cs.some(isLive) ? 'on' : 'off'}">${x.cs.filter(isLive).length}/${x.cs.length} active · CTR ${fmtM('ctr', x.t.ctr)}</div></div>`).join('')}</div></div></div></section>
     <div class="grid">
       <section class="card flex"><div class="stats">${STAT.map(stat).join('')}</div></section>
       <section class="card"><div class="ch"><h3>Performance by week</h3><span class="right"><span class="cf-tabs">${CHART_TABS.map((m) => `<button class="${chartKey === m ? 'on' : ''}" data-chart="${m}">${{ atc: 'Carts', impressions: 'Impr.' }[m] || METRIC[m].label}</button>`).join('')}</span></span></div>
@@ -553,7 +554,7 @@ document.addEventListener('click', async (e) => {
   }
   if ((x = d('[data-unset]'))) { S[x.dataset.unset].delete(x.dataset.val); S.pageNo = 0; writeHash(); render(); return; }
   if ((x = d('[data-clear]'))) { clearAll(x.dataset.clear); pop = null; render(); return; }
-  if ((x = d('[data-setdim]'))) { S[x.dataset.setdim] = new Set([x.dataset.val]); S.pageNo = 0; writeHash(); render(); return; }
+  if ((x = d('[data-setdim]'))) { const cur = clean(x.dataset.setdim); S[x.dataset.setdim] = cur.size === 1 && cur.has(x.dataset.val) ? new Set() : new Set([x.dataset.val]); S.pageNo = 0; writeHash(); render(); return; }
   if ((x = d('[data-focus-q]'))) { $('#q')?.focus(); return; }
   if ((x = d('[data-pop]'))) { const id = x.dataset.pop; pop = pop === id ? null : id; if (id === 'date') { pick = null; calMonth = null; } render(); return; }
   if ((x = d('[data-view]'))) { go(x.dataset.view); return; }
