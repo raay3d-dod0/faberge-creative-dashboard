@@ -1,46 +1,60 @@
-<!doctype html><html><head><meta charset="utf-8"><style>
-body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f5f3ee;color:#17150f}
-.w{width:1600px;height:1000px;position:relative;padding:40px 48px;box-sizing:border-box}
-h1{font-family:Georgia,serif;font-weight:600;font-size:34px;margin:0;color:#7b1626}
-.sub{color:#4f4c45;margin:6px 0 0;font-size:16px}
-.badge{position:absolute;right:48px;top:44px;background:#fff4d6;border:1px solid #f0cf7a;color:#7a4a00;font-weight:700;padding:6px 14px;border-radius:99px}
-.col{position:absolute;top:150px;bottom:110px;box-sizing:border-box;border-radius:14px;padding:18px}
-.c1{left:48px;width:330px;background:#fff;border:1px solid #e5e1d7}
-.c2{left:470px;width:560px;background:#fff;border:1px solid #e5e1d7}
-.c3{left:1120px;width:432px;background:#fff;border:1px solid #e5e1d7}
-.ct{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a867c;font-weight:700;margin-bottom:12px}
-.box{border:1px solid #e5e1d7;border-radius:10px;padding:12px 14px;margin-bottom:12px;background:#faf9f6}
-.box b{display:block;font-size:16px;margin-bottom:3px}
-.box span{font-size:13px;color:#4f4c45;line-height:1.4;display:block}
-.m{border-left:4px solid #2a78d6}.g{border-left:4px solid #eb6834}.t{border-left:4px solid #1baf7a}.a{border-left:4px solid #eda100}
-.rule{border-left:4px solid #6250d6}
-.ai{position:absolute;left:470px;right:48px;bottom:24px;font-size:14px;color:#17150f;background:#efeafd;border:1px solid #d9d1f7;border-radius:10px;padding:10px 14px}
-.arrow{position:absolute;top:470px;font-size:40px;color:#8a867c}
+<!doctype html><html><head><meta charset="utf-8"><title>Solution diagram</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--tile:#f8fafc;--line:#e2e8f0;--ink:#0f172a;--ink2:#334155;--ink3:#64748b;--accent:#2b4a7e;--accent2:#e7edf5}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.w{width:1600px;height:1000px;position:relative;padding:36px 48px;box-sizing:border-box}
+h1{font-weight:800;font-size:32px;letter-spacing:-.02em;margin:0}
+.sub{color:var(--ink2);margin:6px 0 0;font-size:16px;font-weight:500}
+.badge{position:absolute;right:48px;top:40px;background:#fff4d6;border:1px solid #f0cf7a;color:#7a4a00;font-weight:700;padding:6px 14px;border-radius:99px;font-size:14px}
+.col{position:absolute;top:128px;bottom:96px;box-sizing:border-box;border-radius:16px;padding:18px;background:var(--card);border:1px solid var(--line)}
+.c1{left:48px;width:330px}.c2{left:446px;width:560px}.c3{left:1074px;width:478px}
+.ct{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:700;margin-bottom:12px}
+.box{border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:12px;background:var(--tile)}
+.box b{display:block;font-size:17px;margin-bottom:4px}
+.box span{font-size:14px;color:var(--ink2);line-height:1.45;display:block}
+.m{border-left:4px solid #1e4ed8}.g{border-left:4px solid #e0761a}.t{border-left:4px solid #1b8f5a}.a{border-left:4px solid #c99a00}
+.rule{border-left:4px solid var(--accent)}
+.chk{border-left:4px solid #1b8f5a}
+.grp{font-size:12px;font-weight:700;color:var(--ink3);margin:2px 0 8px;display:flex;align-items:center;gap:8px}
+.grp:after{content:"";flex:1;height:1px;background:var(--line)}
+.mcp{border:1.5px solid var(--accent);background:var(--accent2)}
+.mcp b{color:var(--accent)}
+.box span.tag{display:inline-block;line-height:1.5;font-size:11px;font-weight:700;color:var(--accent);background:#fff;border:1px solid #c9d6e8;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.ai{position:absolute;left:48px;right:48px;bottom:24px;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 16px;line-height:1.45}
+.arrow{position:absolute;top:470px;font-size:34px;color:var(--ink3);font-weight:300}
+.note{font-size:13px;color:var(--ink3);line-height:1.4;display:block}
 </style></head><body><div class="w">
-<h1>Fabergé live creative dashboard — how it works</h1>
-<p class="sub">Read live from four APIs → one snapshot per refresh (every 10 min) → numbers for any period, compared with any other period.</p>
+<h1>Fabergé live creative dashboard · how it works</h1>
+<p class="sub">Read live from four APIs → one snapshot per refresh (every 10 min) → the same numbers for the browser and for Claude, for any period against any other.</p>
 <div class="badge">● Sandbox data</div>
+
 <div class="col c1"><div class="ct">1 · Where the data comes from</div>
 <div class="box m"><b>Meta Marketing API</b><span>Ads + creatives (all statuses), daily ad insights &amp; actions, custom conversions, reach per exact period, placements, countries</span></div>
 <div class="box g"><b>Google Ads API (GAQL)</b><span>Search, Shopping, YouTube, Demand Gen ads; Performance Max asset groups; conversions by category; assets; products; locations</span></div>
-<div class="box t"><b>Triple Whale (SQL)</b><span>Orders, revenue, sessions, add to carts, checkouts, leads per ad per day, for any attribution model + window</span></div>
+<div class="box t"><b>Triple Whale (SQL)</b><span>Orders, revenue, sessions, add to carts, checkouts, leads per ad per day, under any of its attribution models and windows</span></div>
 <div class="box a"><b>GA4 Data API</b><span>Sessions, add to carts, checkouts, purchases by Google creative ID and by UTM ad content</span></div>
-<span style="font-size:12px;color:#8a867c">Keys stay on the server (.env / host settings). Nothing is hard-coded about dates, ads or campaigns.</span>
+<span class="note">Keys stay on the server (.env or host settings) and are never sent to the browser or to Claude. Nothing is hard-coded about dates, ads or campaigns, so a new week appears on the next refresh.</span>
 </div>
-<div class="arrow" style="left:400px">→</div>
+<div class="arrow" style="left:398px">→</div>
+
 <div class="col c2"><div class="ct">2 · What the tool calculates (Node server)</div>
 <div class="box"><b>Join</b><span>One row per creative: Meta ad ID · Google ad ID · PMax asset group ID. Triple Whale joins on the same IDs; GA4 on creative ID, or ad name + UTM campaign (shared names are never guessed).</span></div>
-<div class="box"><b>Label</b><span>Channel · funnel stage (campaign name → objective → bidding, with the reason) · format · market · product · audience (TOF/BOF)</span></div>
-<div class="box"><b>Period maths</b><span>"Data through" = account's yesterday (Europe/London). Mon–Sun weeks. Sums per period; ratios recomputed from sums; reach asked from Meta per period. Comparison scaled per week when lengths differ.</span></div>
-<div class="box rule"><b>Fixed rules (no AI)</b><span>Small-sample flags · fatigue (CTR vs own best + frequency) · stage-aware strongest / weakest · suggested next step with its reason · attribution gaps · data-quality notes</span></div>
-<div class="box"><b>Check</b><span>npm run verify: totals vs fresh API calls at account / customer level — 39/39 match to the penny</span></div>
+<div class="box"><b>Label</b><span>Channel · funnel stage (campaign name → objective → bidding, with the reason) · format · market · product · audience (TOF / BOF)</span></div>
+<div class="box"><b>Period maths</b><span>"Data through" = the account's yesterday (Europe/London); Mon–Sun weeks. Sums per period, ratios recomputed from sums, reach asked from Meta per period. Comparison sums scaled to the period length; ads that stopped stay in the baseline; funnel rates only over ads that report both steps.</span></div>
+<div class="box rule"><b>Fixed rules (no AI)</b><span>Small-sample flags · fatigue (CTR vs its own best + frequency) · strongest / weakest within each funnel stage · next step with its reason · attribution gaps · data-quality notes</span></div>
+<div class="box chk"><b>Checks against the raw APIs</b><span><b style="display:inline;font-size:14px">npm run verify</b> 39 account-level totals · <b style="display:inline;font-size:14px">verify:deep</b> 159 more (every channel, all 5 Triple Whale models, funnel, GA4, reach, daily and weekly series) · <b style="display:inline;font-size:14px">mcp:check</b> 35 (Claude's answers = the dashboard). All match.</span></div>
 </div>
-<div class="arrow" style="left:1052px">→</div>
-<div class="col c3"><div class="ct">3 · What the marketer sees (browser)</div>
-<div class="box"><b>Weekly report</b><span>Their request: dates, summary, by platform / stage / market / campaign, every creative, fatigue, next steps, attribution, limits · PDF · CSV</span></div>
-<div class="box"><b>Overview &amp; Creatives</b><span>Spend by channel, headline metrics, weekly/daily chart mixing up to 3 metrics, funnel with step rates, top creatives with previews, one row per creative (ID, never merged), n/a with reason; insights panel per creative</span></div>
-<div class="box"><b>Funnel</b><span>Impression → click → session → add to cart → checkout → purchase, by channel, stage, format</span></div>
-<div class="box"><b>Breakdowns · Attribution · Data</b><span>Placements, markets, products · Triple Whale vs Meta / Google / GA4 · sources, freshness, definitions</span></div>
+<div class="arrow" style="left:1026px">→</div>
+
+<div class="col c3"><div class="ct">3 · Who reads it</div>
+<div class="grp">The marketer, in the browser</div>
+<div class="box"><b>Weekly report</b><span>Fabergé's request: dates, summary, by platform / stage / market / campaign, recommendations by action, fatigue, attribution check, limits · PDF · CSV</span></div>
+<div class="box"><b>Overview &amp; Creatives</b><span>Spend by channel, chart mixing up to 3 metrics, funnel with step rates, best and worst per stage, one row per creative (ID, never merged), insights panel per creative</span></div>
+<div class="box"><b>Attribution · Data · Settings</b><span>Credit moving between channels across 5 Triple Whale models · sources and definitions · key replacement with a live test</span></div>
+<div class="grp">Claude, through MCP</div>
+<div class="box mcp"><b>MCP server <span class="tag">local · stdio</span></b><span>9 read-only tools on the same code as the screens: data status, summary, creatives, one creative, funnel, stage winners, groups, attribution models, weekly report. Runs on the user's machine from Claude Desktop or Claude Code; no hosting needed, and the same tools can go behind HTTP later.</span></div>
 </div>
-<div class="ai"><b>Where AI is used:</b> to build the tool (Claude Code wrote and checked the code). <b>Not</b> inside the tool: every summary line and suggestion is a visible rule over the numbers.</div>
+
+<div class="ai"><b>Where AI is used:</b> to build the tool (Claude Code wrote and checked the code). Every number, summary line and suggestion in the tool is a visible rule over the data. <b>Optional:</b> "Summarise with AI" sends one section's figures to a provider the marketer chooses (off until set in Settings), and the MCP server lets Claude answer questions from the same numbers.</div>
 </div></body></html>
