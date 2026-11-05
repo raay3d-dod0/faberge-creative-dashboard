@@ -4,7 +4,8 @@
 * **Claude Code** (Anthropic, model Claude Opus 5.5) in my terminal: explored the sandbox APIs, wrote all the code, ran the checks, took headless-browser screenshots to review the screens, and drafted these documents.
 * **Chrome (headless, via Playwright)**: screenshots for review and the screen recording for the video.
 * Video: screen recording driven by a Playwright script in headless Chrome (so every click is reproducible), English subtitles burnt in with ffmpeg; no voice-over.
-* No AI runs inside the tool. The summary, fatigue flags and suggested next steps are fixed rules written in code (`public/js/insights.js`) so every statement can be traced to a number.
+* By default no AI runs inside the tool. The summary, fatigue flags and recommendations are fixed rules written in code (`public/js/insights.js`) so every statement can be traced to a number.
+* Optional AI summary (my own addition, off until switched on in Settings): the server sends the report's aggregated numbers to a provider the marketer chooses (Anthropic Claude, OpenAI, Google Gemini, Mistral, Groq, OpenRouter, Azure OpenAI, or a local Ollama model) and shows the returned paragraph under the rule-based summary, labelled with the provider and model and with a note to check it against the tables. The model never sees API keys or creative previews. Code: `src/settings.js`.
 
 ## Where I decided
 * Build a separate, small tool instead of adding it to my own product, so the repository holds only this entry and the judges can run it with one command.

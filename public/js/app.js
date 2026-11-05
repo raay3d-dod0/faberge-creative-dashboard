@@ -16,7 +16,7 @@ const S = {
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CH_COLOR = { Meta: '#1e4ed8', 'Performance Max': '#e0761a', 'Demand Gen': '#1b8f5a', Shopping: '#c99a00', YouTube: '#d9304f', Search: '#2f7d32' };
-const VIEWS = [['overview', 'Overview'], ['creatives', 'Creatives'], ['report', 'Weekly report'], ['attribution', 'Attribution'], ['data', 'Data']];
+const VIEWS = [['overview', 'Overview'], ['creatives', 'Creatives'], ['report', 'Weekly report'], ['attribution', 'Attribution'], ['data', 'Data'], ['settings', 'Settings']];
 const LEVELS = [['creatives', 'Creatives'], ['campaigns', 'Campaigns'], ['channels', 'Channels'], ['stages', 'Funnel stages'], ['markets', 'Markets'], ['formats', 'Formats']];
 const COLSETS = {
   key: ['spend', 'impressions', 'clicks', 'ctr', 'atc', 'purchases', 'revenue', 'twRoas'],
@@ -50,6 +50,7 @@ const RAIL = {
   report: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   attribution: '<circle cx="8" cy="12" r="4.5"/><circle cx="16" cy="12" r="4.5"/>',
   data: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
 };
 
 // ================================================================ dates
@@ -194,9 +195,9 @@ function attention(items) {
 // ================================================================ shell
 let pop = null;
 function renderNav() {
-  $('#nav').innerHTML = VIEWS.map(([k, l]) => `<a data-view="${k}" class="${S.page === k ? 'on' : ''}">${l}</a>`).join('');
-  $('#rail').innerHTML = `<div class="grp">${VIEWS.map(([k, l]) => `<a data-view="${k}" class="${S.page === k ? 'on' : ''}" data-tipr="${l}"><svg viewBox="0 0 24 24">${RAIL[k]}</svg></a>`).join('')}</div>
-    <div class="grp"><a data-refresh data-tipr="Re-read the APIs"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M4 4v4h4M20 20v-4h-4"/></svg></a><a data-export="csv" data-tipr="Export CSV"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></svg></a></div>`;
+  $('#nav').innerHTML = VIEWS.filter(([k]) => k !== 'settings').map(([k, l]) => `<a data-view="${k}" class="${S.page === k ? 'on' : ''}">${l}</a>`).join('');
+  $('#rail').innerHTML = `<div class="grp">${VIEWS.filter(([k]) => k !== 'settings').map(([k, l]) => `<a data-view="${k}" class="${S.page === k ? 'on' : ''}" data-tipr="${l}"><svg viewBox="0 0 24 24">${RAIL[k]}</svg></a>`).join('')}</div>
+    <div class="grp"><a data-view="settings" class="${S.page === 'settings' ? 'on' : ''}" data-tipr="Settings"><svg viewBox="0 0 24 24">${RAIL.settings}</svg></a><a data-refresh data-tipr="Re-read the APIs"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M4 4v4h4M20 20v-4h-4"/></svg></a><a data-export="csv" data-tipr="Export CSV"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></svg></a></div>`;
 }
 function go(view) { S.page = view; S.pageNo = 0; pop = null; writeHash(); renderNav(); render(); window.scrollTo(0, 0); }
 const DIMS = [['channels', 'Channel'], ['stages', 'Funnel stage'], ['campaigns', 'Campaign'], ['markets', 'Market'], ['formats', 'Format']];
@@ -580,6 +581,12 @@ function renderReport() {
   const sec = (num, id, title, body, intro = '') => `<section class="rsec" id="${id}"><div class="eyebrow">${num} — ${title.toUpperCase()}</div><h2>${title}</h2>${intro ? `<p class="prose">${intro}</p>` : ''}${body}</section>`;
   const kpi = (k, label) => `<div class="kpi"><span>${label || METRIC[k].label}</span><b>${isNA(t[k]) ? '–' : fmtM(k, t[k])}</b>${isNA(t[k]) ? '<small class="muted">no data</small>' : (dl(k, t[k], pt?.[k]) || '<small class="muted">no comparison</small>')}</div>`;
   const recRow = (x) => `<tr data-open="${esc(x.c.key)}"><td class="l"><div class="nm">${preview(x.c, 'cr')}<div><div class="n">${esc(x.c.name)}</div><div class="i">${chDot(x.c.channel)}${esc(x.c.channel)} · ${esc(x.c.stage)} · ${esc(x.c.format)} · ID ${esc(x.c.id)}</div></div></div></td><td>${fmtM('spend', x.v.spend)}</td><td>${v$('ctr', x.v.ctr)}</td><td>${v$('atc', x.v.atc)}</td><td>${v$('twRoas', x.v.twRoas)}</td><td class="l why">${esc(x.s.why)}</td></tr>`;
+  const num = (v) => (v == null || isNA(v) ? null : Math.round(v * 10000) / 10000);
+  const facts = { label: 'Sandbox data (synthetic)', period: { start: cur.start, end: cur.end, timezone: i.timezone }, comparison: cmp ? { start: cmp.start, end: cmp.end, note: r !== 1 ? 'totals per week' : null } : null, attribution: { model: S.model, window: S.window, siteSource: SOURCES[S.source].label }, creatives: list.length,
+    totals: Object.fromEntries(['spend', 'impressions', 'clicks', 'ctr', 'atc', 'purchases', 'revenue', 'twRoas'].map((k) => [k, { value: num(t[k]), changePct: ch(k)?.pct != null ? Math.round(ch(k).pct * 1000) / 10 : null }])),
+    byStage: bw.map((b) => ({ stage: b.st, judgedOn: METRIC[b.key].label, ranked: b.n, strongest: b.best ? { name: b.best.c.name, channel: b.best.c.channel, value: num(b.best.v[b.key]) } : null, weakest: b.worst ? { name: b.worst.c.name, channel: b.worst.c.channel, value: num(b.worst.v[b.key]) } : null })),
+    funnel: fs.map((st, j) => ({ step: st.l, volume: num(st.v), stepRate: num(rate(fs, j)) })), largestDrop: worst > 0 ? { from: fs[worst - 1].l, to: fs[worst].l, rate: num(rate(fs, worst)) } : null,
+    fatigue: fatList.slice(0, 5).map((x) => x.c.name), recommendations: byAction.map((g) => ({ action: g.a, count: g.rows.length, top: g.rows.slice(0, 2).map((x) => ({ name: x.c.name, why: x.s.why })) })) };
   const TOC = [['glance', 'At a glance'], ['summary', 'Summary'], ['funnel', 'Funnel'], ['stage', 'By funnel stage'], ['channel', 'By channel'], ['market', 'By market'], ['campaign', 'By campaign'], ['recs', 'Recommendations'], ['attr', 'Attribution check'], ['limits', 'Limits and method']];
   const rep = i.sources; const plat = (pf) => { const ys = items.filter((x) => x.c.platform === pf); const row = (f) => ys.reduce((a, x) => a + f(x), 0); const rows = S.nums.current.rows; return { pf, spend: row((x) => x.v.spend), twSpend: row((x) => rows[x.c.key]?.tw?.spend || 0), twO: row((x) => x.v._tw?.orders || 0), twR: row((x) => x.v._tw?.revenue || 0), pP: row((x) => x.v._p?.purchases || 0), pR: row((x) => x.v._p?.revenue || 0), reports: (pf === 'Meta' ? rep.meta : rep.google).reports.includes('purchases') }; };
   const attrRow = (x) => `<tr><td class="l">${chDot(x.pf === 'Meta' ? 'Meta' : 'Performance Max')} ${x.pf === 'Meta' ? 'Meta' : 'Google Ads'}</td><td>${fmt(x.spend, 'money')}</td><td>${fmt(x.twSpend, 'money')} ${Math.abs(x.twSpend - x.spend) < Math.max(1, x.spend * 0.001) ? '<span class="tag good">match</span>' : '<span class="tag bad">differs</span>'}</td><td>${x.reports ? fmt(x.pP, 'dec1') : '<span class="na" data-tip="No purchase events are sent">not tracked</span>'}</td><td>${fmt(x.twO, 'dec1')}</td><td>${x.reports ? `${fmt(x.pR, 'money')}${x.pP && x.pR / x.pP < 5 ? ' <span class="tag warn" data-tip="Pennies per order: purchase value tracking looks broken">looks wrong</span>' : ''}` : '<span class="na">not tracked</span>'}</td><td>${fmt(x.twR, 'money')}</td></tr>`;
@@ -591,7 +598,7 @@ function renderReport() {
         <div class="ractions"><button class="btn sm" data-export="csv">${I.export} Export CSV</button><button class="btn sm lime" data-export="print">Print / PDF</button></div></header>
       ${sec('01', 'glance', 'At a glance', `<div class="kpis">${kpi('spend')}${kpi('impressions')}${kpi('ctr')}${kpi('atc')}${kpi('revenue', 'Revenue (TW)')}${kpi('twRoas')}</div>`)}
       ${sec('02', 'summary', 'Summary', `<p class="prose">${p1}</p><p class="prose">${p2}</p><p class="prose">${stageSentences.join(' ')}</p><p class="prose">${dropTxt} ${fatTxt}</p>
-        ${todo.length ? `<div class="todo"><div class="eyebrow">This week's three moves</div><ol>${todo.map((x) => `<li><b>${x.s.action}</b> ${link(x.c)} <span class="muted">· ${esc(x.s.why)}</span></li>`).join('')}</ol></div>` : ''}`)}
+        ${todo.length ? `<div class="todo"><div class="eyebrow">This week's three moves</div><ol>${todo.map((x) => `<li><b>${x.s.action}</b> ${link(x.c)} <span class="muted">· ${esc(x.s.why)}</span></li>`).join('')}</ol></div>` : ''}${aiBlock(facts)}`)}
       ${sec('03', 'funnel', 'Funnel', `<table class="ft"><thead><tr><th>Stage</th><th>Step conversion</th><th class="r">Volume</th><th class="r">Change</th></tr></thead><tbody>
           ${fs.map((st, j) => { const rr = rate(fs, j); const pr = rate(fp, j); const c2 = rr != null && pr ? (rr - pr) / pr : null; const cls = c2 == null ? 'flat' : Math.abs(c2) < 0.005 ? 'flat' : c2 > 0 ? 'good' : 'bad'; return `<tr class="${j === worst ? 'worst' : ''}"><td class="stage" data-tip="${esc(METRIC[st.k].def)}">${st.l}</td><td class="conv">${j === 0 ? '<span class="start">Starting volume</span>' : rr == null ? `<span class="start na" data-tip="${esc(st.na || 'No data')}">No data</span>` : `<div class="rate">${fmt(rr, 'pct2')}</div><div class="rb"><span style="width:${Math.max(1, rr * 100)}%"></span></div>`}</td><td class="r vol">${st.v == null ? `<span class="na" data-tip="${esc(st.na || '')}">–</span>` : fmtM(st.k, st.v)}</td><td class="r chg ${cls}">${j === 0 || c2 == null || !Number.isFinite(c2) ? '—' : fmtPct(c2)}</td></tr>`; }).join('')}</tbody></table>
         <h3>Step rates by channel, stage and format</h3><p class="prose small">Highlighted cells are well below the other rows in that column (under 60% of the median). “–” means the sandbox has no data for that step.</p>${matrix('Channel', (c) => c.channel)}${matrix('Funnel stage', (c) => c.stage)}${matrix('Format', (c) => c.format)}`, dropTxt)}
@@ -642,6 +649,63 @@ function renderData() {
     <section class="card"><div class="ch"><h3>Definitions</h3></div><table class="kv"><tbody>${METRICS.map((x) => `<tr><td style="width:200px;color:var(--ink)"><b>${x.label}</b></td><td style="text-align:left;white-space:normal">${esc(x.def)}</td></tr>`).join('')}</tbody></table></section>
     <section class="card"><div class="ch"><h3>API calls on the last refresh</h3></div><table class="kv"><tbody>${Object.entries(i.status).map(([k, x]) => `<tr><td>${esc(k)}</td><td>${x.ok ? `<span class="tag good">OK</span> ${x.ms} ms` : `<span class="tag bad">${esc(x.error)}</span>`}</td></tr>`).join('')}</tbody></table></section></div>`;
   bind();
+}
+
+// ================================================================ settings
+let SET = null; let setEdit = null; let setMsg = {};
+const STATUS_KEY = { 'Meta Marketing API': 'meta.account', 'Google Ads API': 'google.customer', 'Triple Whale': 'tw.models', 'Google Analytics 4': 'ga4.property' };
+async function renderSettings() {
+  if (!SET) { $('#app').innerHTML = `${head('Settings', 'Data connections and the optional AI summary')}<div class="loading">Loading…</div>`; try { SET = await api('/api/settings'); } catch (e) { $('#app').innerHTML = `<div class="error">${esc(e.message)}</div>`; return; } }
+  const st = SET.status || {};
+  const row = (it) => { const m = setMsg[it.key]; const editing = setEdit === it.key; return `<div class="srow"><div class="sl"><b>${esc(it.label)}</b><span class="muted small">${it.key}</span></div>
+    <div class="sv">${editing ? `<input class="sin" id="in-${it.key}" type="${it.secret ? 'password' : 'text'}" placeholder="${it.secret ? 'Paste the new value' : esc(it.value)}" autocomplete="off"><button class="btn sm" data-stest="${it.key}">Test</button><button class="btn sm lime" data-ssave="${it.key}">Save</button><button class="btn sm" data-scancel>Cancel</button>` : `<code class="mono">${it.set ? esc(it.value) : '<span class="muted">not set</span>'}</code><button class="btn sm" data-sedit="${it.key}" ${SET.readOnly ? 'disabled title="Read-only deployment"' : ''}>Replace</button>`}</div>
+    ${m ? `<div class="smsg ${m.ok ? 'good' : 'bad'}">${esc(m.text)}</div>` : ''}</div>`; };
+  const group = (g) => { const k = STATUS_KEY[g.group]; const x = st[k]; return `<section class="card"><div class="ch"><div><h3>${esc(g.group)}</h3><div class="sub">${x ? (x.ok ? `Last read OK · ${x.ms} ms` : `Last read failed: ${esc(x.error)}`) : 'Not read yet'}</div></div><span class="right">${x ? `<span class="tag ${x.ok ? 'good' : 'bad'}">${x.ok ? 'Connected' : 'Error'}</span>` : ''}</span></div>${g.items.map(row).join('')}</section>`; };
+  const A = SET.ai; const prov = A.providers.find((p) => p.id === A.provider);
+  $('#app').innerHTML = `${head('Settings', 'Data connections and the optional AI summary · keys stay on this server and are never sent to the browser')}
+    ${SET.readOnly ? `<div class="banner">${I.info}<div>This deployment has a read-only file system, so values cannot be changed here. Set them as environment variables in the hosting dashboard and redeploy.</div></div>` : ''}
+    <div class="cols2" style="align-items:start"><div class="stack"><div class="eyebrow" style="margin:4px 0 10px">Data connections · sandbox ${esc(SET.sandboxBase)}</div>${SET.connections.map(group).join('')}
+      <section class="card"><div class="ch"><h3>How a replacement works</h3></div><ul class="prose-list"><li>Paste the new value and press <b>Test</b>: the server calls that API once with the new value and shows what came back.</li><li><b>Save</b> tests again, writes the value to the server's <code>.env</code> file and re-reads all data.</li><li>If the test fails, nothing changes and the old value stays in use.</li><li>Values are shown masked; the full value never leaves the server.</li></ul></section></div>
+    <div class="stack"><div class="eyebrow" style="margin:4px 0 10px">AI summary · optional</div>
+      <section class="card"><div class="ch"><div><h3>AI provider</h3><div class="sub">Writes a plain-English summary on the Weekly report from the report's own numbers. The fixed-rule summary stays; this is an extra.</div></div><span class="right"><span class="tag ${A.enabled && A.provider ? 'good' : ''}">${A.enabled && A.provider ? 'On' : 'Off'}</span></span></div>
+        <div class="sform">
+          <label><span>Provider</span><select id="ai-provider" class="sin">${['', ...A.providers.map((p) => p.id)].map((id) => `<option value="${id}" ${A.provider === id ? 'selected' : ''}>${id ? esc(A.providers.find((p) => p.id === id).label) : 'Choose a provider'}</option>`).join('')}</select></label>
+          <label><span>Model</span><input id="ai-model" class="sin" list="ai-models" value="${esc(A.model)}" placeholder="${prov ? esc(prov.models[0]) : 'model id'}"><datalist id="ai-models">${(prov?.models || []).map((m) => `<option value="${esc(m)}">`).join('')}</datalist></label>
+          <label><span>API key</span><input id="ai-key" class="sin" type="password" placeholder="${A.keySet ? esc(A.key) + ' (leave blank to keep)' : (prov?.keyHint || 'paste key')}" autocomplete="off"></label>
+          <label><span>Base URL <small class="muted">(Azure, Ollama, or a proxy)</small></span><input id="ai-url" class="sin" value="${esc(A.baseUrl)}" placeholder="${prov?.url ? esc(prov.url) : 'optional'}"></label>
+          <label class="srow-switch"><span>Show the AI summary on the Weekly report</span><span class="switch ${A.enabled ? 'on' : ''}" id="ai-enabled"><i></i></span></label>
+          <div class="sactions"><button class="btn lime" data-aisave>Test and save</button>${setMsg.ai ? `<span class="smsg ${setMsg.ai.ok ? 'good' : 'bad'}" style="margin:0">${esc(setMsg.ai.text)}</span>` : ''}</div></div></section>
+      <section class="card"><div class="ch"><h3>Providers you can use</h3></div><table class="kv"><thead><tr><th>Provider</th><th>Models to try</th><th>Key</th></tr></thead><tbody>${A.providers.map((p) => `<tr><td style="color:var(--ink);font-weight:600">${esc(p.label)}</td><td style="text-align:left;white-space:normal;color:var(--ink-2)">${p.models.map(esc).join(', ')}</td><td>${p.noKey ? 'none' : esc(p.keyHint)}</td></tr>`).join('')}</tbody></table><p class="prose small" style="margin-top:10px">Each provider is called over plain HTTPS from this server. The model only ever sees the aggregated numbers the report shows, never the raw API keys or creative previews.</p></section>
+      <section class="card"><div class="ch"><h3>Where AI is used in this tool</h3></div><ul class="prose-list"><li>Nowhere by default. Every number, flag and recommendation comes from fixed rules in code.</li><li>With a provider switched on: one call per report view writes the AI summary from the report's numbers. It is labelled, cached, and shown under the rule-based summary, never instead of it.</li></ul></section></div></div>`;
+  bind();
+}
+document.addEventListener('click', async (e) => {
+  const t = e.target; let x;
+  if ((x = t.closest('[data-sedit]'))) { setEdit = x.dataset.sedit; setMsg = {}; render(); $(`#in-${CSS.escape(setEdit)}`)?.focus(); return; }
+  if (t.closest('[data-scancel]')) { setEdit = null; render(); return; }
+  if ((x = t.closest('[data-stest]')) || (x = t.closest('[data-ssave]'))) {
+    const key = x.dataset.stest || x.dataset.ssave; const value = $(`#in-${CSS.escape(key)}`)?.value || ''; const save = !!x.dataset.ssave;
+    x.disabled = true; x.textContent = save ? 'Saving…' : 'Testing…';
+    try { const r = await api(save ? '/api/settings/connection' : '/api/settings/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, value }) }); setMsg = { [key]: { ok: true, text: `${save ? 'Saved and re-reading the data. ' : ''}API answered in ${r.ms} ms${r.sample ? ` · ${r.sample}` : ''}` } }; if (save) { setEdit = null; SET = null; } }
+    catch (err) { setMsg = { [key]: { ok: false, text: err.message } }; }
+    render(); return;
+  }
+  if (t.closest('#ai-enabled')) { t.closest('#ai-enabled').classList.toggle('on'); return; }
+  if (t.closest('[data-aisave]')) {
+    const b = t.closest('[data-aisave]'); b.disabled = true; b.textContent = 'Testing…';
+    const body = { provider: $('#ai-provider').value, model: $('#ai-model').value.trim(), baseUrl: $('#ai-url').value.trim(), enabled: $('#ai-enabled').classList.contains('on') }; const k = $('#ai-key').value; if (k) body.apiKey = k;
+    try { await api('/api/settings/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); setMsg = { ai: { ok: true, text: body.provider ? 'Provider answered. Saved.' : 'Saved.' } }; SET = null; S.info = await api('/api/info'); }
+    catch (err) { setMsg = { ai: { ok: false, text: err.message } }; }
+    render(); return;
+  }
+  if ((x = t.closest('[data-aigen]'))) { x.disabled = true; x.textContent = 'Writing…'; const box = $('#aibox'); try { const r = await api('/api/ai/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ facts: JSON.parse(x.dataset.facts) }) }); AI_OUT[x.dataset.facts] = r; render(); } catch (err) { if (box) box.insertAdjacentHTML('beforeend', `<div class="smsg bad">${esc(err.message)}</div>`); x.disabled = false; x.textContent = 'Write AI summary'; } return; }
+});
+document.getElementById('app').addEventListener('change', (e) => { if (e.target.id === 'ai-provider') { const p = SET?.ai.providers.find((q) => q.id === e.target.value); if (p) { $('#ai-model').placeholder = p.models[0]; $('#ai-model').value = ''; $('#ai-url').placeholder = p.url; $('#ai-url').value = p.needsUrl ? p.url : ''; $('#ai-models').innerHTML = p.models.map((m) => `<option value="${esc(m)}">`).join(''); $('#ai-key').placeholder = p.noKey ? 'not needed' : p.keyHint; } } });
+const AI_OUT = {};
+function aiBlock(facts) {
+  const key = JSON.stringify(facts); const out = AI_OUT[key];
+  if (!S.info.aiEnabled) return `<div class="aibox off"><div class="eyebrow">AI summary · off</div><p class="prose small" style="margin:6px 0 0">Switch on a provider in <a class="rl" data-view="settings">Settings</a> to add an AI-written summary here. The summary above is written by fixed rules and stays either way.</p></div>`;
+  return `<div class="aibox" id="aibox"><div class="eyebrow">AI summary · written by ${out ? esc(out.provider) + ' · ' + esc(out.model) : 'your AI provider'} from the numbers above</div>${out ? `<p class="prose" style="margin:8px 0 6px">${esc(out.text)}</p><p class="muted small" style="margin:0">Check it against the tables: the model only saw the figures in this report. Generated ${new Date(out.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.</p>` : `<p class="prose small" style="margin:6px 0 10px">One call to your provider with the figures in this report. Nothing else is sent.</p><button class="btn sm lime" data-aigen data-facts="${esc(key)}">Write AI summary</button>`}</div>`;
 }
 
 // ================================================================ events
@@ -723,7 +787,7 @@ document.addEventListener('mouseover', (e) => {
 function render() {
   if (!S.nums) return;
   const y = window.scrollY;
-  ({ overview: renderOverview, creatives: renderCreatives, report: renderReport, attribution: renderAttribution, data: renderData }[S.page] || renderOverview)();
+  ({ overview: renderOverview, creatives: renderCreatives, report: renderReport, attribution: renderAttribution, data: renderData, settings: renderSettings }[S.page] || renderOverview)();
   const ab = $('#alertbtn'); ab.querySelector('.pop')?.remove(); if (pop === 'alerts') ab.insertAdjacentHTML('beforeend', alertsPop(filtered().map((c) => ({ c, v: vals(c) }))));
   window.scrollTo(0, y);
 }

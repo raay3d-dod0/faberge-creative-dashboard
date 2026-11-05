@@ -5,6 +5,7 @@ import path from 'node:path';
 import { config, missingKeys } from './config.js';
 import { buildSnapshot, DEFAULT_MODEL } from './store.js';
 import { periodNumbers, weekly, breakdowns, dailyTotals } from './report.js';
+import { settingsView, saveConnection, testConnection, saveAi, summary as aiSummary, ai } from './settings.js';
 
 let snap = null;
 let building = null;
@@ -37,7 +38,7 @@ function info(s) {
   return {
     label: s.label, builtAt: s.builtAt, timezone: s.timezone, currency: s.currency, dataStart: s.dataStart, dataThrough: s.dataThrough,
     accountToday: s.accountToday, weeks: s.weeks, channels: s.channels, stages: s.stages, twModels: s.twModels, defaultModel: DEFAULT_MODEL,
-    status: s.status, sources: s.sources, lastError, refreshMinutes: config.refreshMinutes,
+    status: s.status, sources: s.sources, lastError, refreshMinutes: config.refreshMinutes, aiEnabled: !!(ai.enabled && ai.provider), aiProvider: ai.provider || null,
     creatives: [...s.creatives.values()],
   };
 }
@@ -50,6 +51,8 @@ export function ensureFresh() {
   }
   return Promise.resolve(snap);
 }
+
+function readJson(req) { return new Promise((ok, bad) => { let b = ''; req.on('data', (c) => { b += c; if (b.length > 2e6) bad(new Error('Too large')); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch (e) { bad(e); } }); }); }
 
 export async function handler(req, res) {
   const u = new URL(req.url, 'http://x');
@@ -80,6 +83,16 @@ export async function handler(req, res) {
         return send(res, 200, { current: cur, compare: cmp });
       }
       if (u.pathname === '/api/weekly') return send(res, 200, await weekly(snap, model, window));
+      if (u.pathname === '/api/settings' && req.method === 'GET') return send(res, 200, settingsView(snap.status));
+      if (u.pathname.startsWith('/api/settings/') || u.pathname === '/api/ai/summary') {
+        const body = await readJson(req);
+        try {
+          if (u.pathname === '/api/settings/test') return send(res, 200, await testConnection(body.key, String(body.value || '').trim()));
+          if (u.pathname === '/api/settings/connection') { const r = await saveConnection(body.key, String(body.value || '').trim()); refresh(); return send(res, 200, r); }
+          if (u.pathname === '/api/settings/ai') return send(res, 200, await saveAi(body));
+          if (u.pathname === '/api/ai/summary') return send(res, 200, await aiSummary(body.facts || {}));
+        } catch (e) { return send(res, 400, { error: String(e.message || e).replace(/sk-[A-Za-z0-9_-]{6,}/g, 'sk-***') }); }
+      }
       if (u.pathname === '/api/breakdowns') return send(res, 200, await breakdowns(snap, q.start, q.end));
       return send(res, 404, { error: 'Not found' });
     }
