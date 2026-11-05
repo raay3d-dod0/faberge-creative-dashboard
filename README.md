@@ -4,7 +4,7 @@
 
 A working tool that shows every Meta and Google Ads creative for Fabergé in one place, with its numbers from **Meta, Google Ads, Triple Whale and GA4**. It reads the four APIs live, so the next week (and new ads or campaigns) appears on its own, with no code changes.
 
-**Live link:** _added after deployment_ · **Video (≤90 s):** [`docs/video.mp4`](docs/video.mp4) · **Diagram:** [`docs/diagram.png`](docs/diagram.png) · **How we worked with AI:** [`AI.md`](AI.md) · **What's next:** [`WHATS_NEXT.md`](WHATS_NEXT.md)
+**Live link:** [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app) · **Video (≤90 s):** [`docs/video.mp4`](docs/video.mp4) · **Diagram:** [`docs/diagram.png`](docs/diagram.png) · **How we worked with AI:** [`AI.md`](AI.md) · **What's next:** [`WHATS_NEXT.md`](WHATS_NEXT.md)
 
 ## Run it
 
