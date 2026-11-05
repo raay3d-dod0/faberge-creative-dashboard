@@ -1,0 +1,8 @@
+# Upload only what the deployment runs. Keeps .env, handover notes, screenshots and the video off Vercel.
+/*
+!/api
+!/src
+!/public
+!/mcp
+!/package.json
+!/vercel.json

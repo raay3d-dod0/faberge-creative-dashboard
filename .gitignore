@@ -5,3 +5,4 @@ cache/
 handover/
 .DS_Store
 .claude/
+.vercel
