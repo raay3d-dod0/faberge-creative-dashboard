@@ -14,6 +14,7 @@ Needs Node.js 20 or newer. No packages to install.
 cp .env.example .env      # then paste your own sandbox keys into .env (never commit it)
 npm start                 # http://localhost:3000
 npm run verify            # (second terminal) checks the dashboard's totals against the APIs
+npm run verify:deep       # 159 deeper checks: channels, every attribution model, funnel, GA4, daily/weekly, comparisons
 ```
 
 Settings (in `.env` or as environment variables, or from the **Settings** page in the tool, which tests a new key against the API before saving it): `META_TOKEN`, `GOOGLE_TOKEN`, `GOOGLE_DEV_TOKEN`, `TW_KEY` (required); `META_ACCOUNT`, `GOOGLE_CUSTOMER`, `GOOGLE_MANAGER`, `TW_SHOP`, `GA4_PROPERTY`, `SANDBOX_BASE` (default `https://api.aimk.tech`), `PORT`, `REFRESH_MINUTES` (default 10). Keys stay on the server and are never sent to the browser.
@@ -46,7 +47,7 @@ Layout: a rounded app frame with an icon rail on the left and a pill menu on top
 * **GA4 Data API**: sessions, add to carts, checkouts, purchases. Joined on the Google Ads creative ID, or on the UTM ad content (ad name) plus the UTM campaign for Meta.
 * "Data through" = the day before the ad account's today, in the account's time zone (Europe/London). Weeks run Monday to Sunday.
 
-`npm run verify` compares the dashboard with fresh API totals for the latest week, the 4 weeks before it, and all data. Spend, impressions and clicks (Meta account level, Google customer level), Meta reach and add to carts for the top ad, Google add to carts, Triple Whale spend, revenue and orders all match to the penny (39/39 checks).
+`npm run verify` (39 account-level checks) and `npm run verify:deep` (159 checks: every channel, every Triple Whale attribution model, funnel steps, GA4 ceilings, the daily and weekly endpoints, comparison periods, Meta reach per ad) compares the dashboard with fresh API totals for the latest week, the 4 weeks before it, and all data. Spend, impressions and clicks (Meta account level, Google customer level), Meta reach and add to carts for the top ad, Google add to carts, Triple Whale spend, revenue and orders all match to the penny (39/39 checks).
 
 ## Files
 

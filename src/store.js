@@ -316,7 +316,7 @@ export async function buildSnapshot() {
   return {
     builtAt: new Date().toISOString(), buildMs: Date.now() - started, label: config.label,
     apiThrough, timezone: tz, currency: acct?.currency || gCustomer?.currencyCode || 'GBP', dataStart, dataThrough, accountToday: metaToday, weeks,
-    channels: CHANNELS, stages: STAGES, status, sources,
+    channels: [...CHANNELS, ...new Set([...creatives.values()].map((c) => c.channel).filter((ch) => !CHANNELS.includes(ch)))], stages: STAGES, status, sources,
     twModels: (twModels || []).map((r) => ({ model: r.model, window: r.attribution_window })),
     creatives, platform, tw: new Map([[`${DEFAULT_MODEL.model}|${DEFAULT_MODEL.window}`, tw.map]]), ga, googleCampaignTotals,
   };

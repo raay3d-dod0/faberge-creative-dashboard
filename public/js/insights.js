@@ -51,7 +51,7 @@ export function suggest(c, v, prevV, fat, stageMedians, info) {
   const k = STAGE_KPI[c.stage] || STAGE_KPI.Consideration;
   const small = smallSample(v);
   if (!v.spend && !v.impressions) return { action: 'Not running', why: 'No delivery in this period.' };
-  if (small.length && v.spend < SMALL.spend) return { action: 'Wait', why: `Too little data to judge (${small.join(', ')}).` };
+  if (small.length) return { action: 'Wait', why: `Too little data to judge (${small.join(', ')}).` };
   const val = (x) => (x == null || isNA(x) ? null : x);
   const med = stageMedians[c.stage] || {};
   if (fat) return { action: 'Refresh', why: `Fatigue signs: ${fat.text}.` };
@@ -66,7 +66,8 @@ export function suggest(c, v, prevV, fat, stageMedians, info) {
   const kv = val(v[k.key]); const m = med[k.key];
   if (kv != null && m) {
     const ratio = k.better === 'up' ? kv / m : m / kv;
-    if (ratio >= 1.3) return { action: 'Scale', why: `${k.label} ${fmt(kv, k.key === 'cpm' ? 'money2' : k.key === 'twRoas' ? 'roas' : 'pct2')} is ${Math.round((ratio - 1) * 100)}% better than the ${c.stage.toLowerCase()} median.` };
+    // A conversion creative is never told to scale while it loses money, whatever the stage median is.
+    if (ratio >= 1.3 && !(k.key === 'twRoas' && kv < 1)) return { action: 'Scale', why: `${k.label} ${fmt(kv, k.key === 'cpm' ? 'money2' : k.key === 'twRoas' ? 'roas' : 'pct2')} is ${Math.round((ratio - 1) * 100)}% better than the ${c.stage.toLowerCase()} median.` };
     if (ratio <= 0.7) return { action: c.stage === 'Awareness' ? 'Refresh' : 'Test new version', why: `${k.label} ${fmt(kv, k.key === 'cpm' ? 'money2' : k.key === 'twRoas' ? 'roas' : 'pct2')} is ${Math.round((1 - ratio) * 100)}% worse than the ${c.stage.toLowerCase()} median.` };
   }
   return { action: 'Keep', why: `In line with other ${c.stage.toLowerCase()} creatives.` };

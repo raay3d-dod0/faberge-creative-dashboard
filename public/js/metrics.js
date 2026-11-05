@@ -107,8 +107,8 @@ export function totalValues(list, rows, source, info) {
     lpv: lpvAny ? lpv : NA('Only Meta reports landing page views.'),
     reach: NA('Reach cannot be added up across ads: people overlap. See each Meta ad.'),
     frequency: NA('Frequency needs de-duplicated reach; shown per Meta ad.'),
-    twRoas: t._twSpend ? t._twRev / t._twSpend : (list.length ? NA('None of these ads appear in Triple Whale.') : null),
-    _coverage: {},
+    twRoas: t._twSpend ? t._twRev / t._twSpend : (list.length ? NA(list.some((c) => c.inTripleWhale) ? 'No spend on these ads in this period, so ROAS cannot be worked out.' : 'None of these ads appear in Triple Whale.') : null),
+    _coverage: {}, _twRev: t._twRev, _twSpend: t._twSpend,
   };
   for (const [k, s] of Object.entries(site)) {
     if (!s.covered && s.missing) out[k] = NA(s.why);
@@ -121,6 +121,8 @@ export function totalValues(list, rows, source, info) {
 /** Change between periods. Sums are compared per day (shown as per-week when lengths differ). */
 export function change(metricKey, cur, prev, ratio) {
   if (cur == null || prev == null || isNA(cur) || isNA(prev)) return null;
+  // Reach and frequency are not additive and cannot be scaled: only compare them over periods of equal length.
+  if ((metricKey === 'reach' || metricKey === 'frequency') && ratio !== 1) return null;
   const m = METRIC[metricKey];
   const base = m && m.kind === 'sum' ? prev * ratio : prev;
   if (!base) return cur ? { pct: null, abs: cur - base, base, newly: true } : null;

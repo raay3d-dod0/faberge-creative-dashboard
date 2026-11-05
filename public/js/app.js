@@ -83,7 +83,8 @@ function resolve() {
   if (c) { S.cstart = c.start; S.cend = c.end; }
   return { cur: r, cmp: c, ratio: c ? len / days(c.start, c.end) : 1 };
 }
-const cmpName = () => { const { cmp, ratio } = resolve(); if (!cmp) return 'No comparison'; if (S.cmp === 'prev4') return ratio !== 1 ? 'Previous 4 weeks (weekly avg)' : 'Previous 4 weeks'; return 'Previous period'; };
+const cmpName = () => { const { cur, cmp, ratio } = resolve(); if (!cmp) return 'No comparison'; const base = S.cmp === 'prev4' ? 'Previous 4 weeks' : 'Previous period'; return ratio !== 1 ? `${base} · ${range(cmp.start, cmp.end)} (${days(cmp.start, cmp.end)} days, sums scaled to ${days(cur.start, cur.end)})` : base; };
+const scaledNote = () => { const { cur, cmp, ratio } = resolve(); return cmp && ratio !== 1 ? `${days(cmp.start, cmp.end)}-day comparison, sums scaled to ${days(cur.start, cur.end)} days` : null; };
 const cmpShort = () => (S.cmp === 'prev4' ? 'previous 4 weeks' : S.cmp === 'prev' ? 'previous period' : 'no comparison');
 function periodName() { if (S.period === 'latest') return 'Last complete week'; if (S.period === 'all') return 'All data'; if (['w2', 'w4', 'w8'].includes(S.period)) return `Last ${S.period.slice(1)} weeks`; return 'Custom range'; }
 
@@ -132,8 +133,9 @@ async function reload() { writeHash(); try { await Promise.all([loadNumbers(), l
 
 // ================================================================ helpers
 const clean = (d) => { const s = new Set(S[d]); s.delete('__pending__'); return s; };
-function filtered() {
-  const rows = S.nums.current.rows; const prev = S.nums.compare?.rows || {}; const q = S.q.trim().toLowerCase();
+/** Creatives that pass the filters. which='compare' applies the "ran in this period" test to the comparison period, so comparison totals include ads that have since stopped. */
+function filtered(which = 'current') {
+  const rows = (which === 'compare' ? S.nums.compare?.rows : S.nums.current.rows) || {}; const prev = S.nums.compare?.rows || {}; const q = S.q.trim().toLowerCase();
   const ch = clean('channels'); const st = clean('stages'); const cp = clean('campaigns'); const mk = clean('markets'); const fm = clean('formats');
   return S.info.creatives.filter((c) => {
     if (ch.size && !ch.has(c.channel)) return false;
@@ -144,7 +146,7 @@ function filtered() {
     const ran = rows[c.key]?.p?.impressions || rows[c.key]?.p?.spend;
     if (S.status === 'delivered' && !ran) return false;
     if (S.status === 'active' && !/^(ACTIVE|ENABLED)$/.test(c.status)) return false;
-    if (S.status === 'stopped' && !(!ran && prev[c.key]?.p?.spend)) return false;
+    if (S.status === 'stopped' && !(!(S.nums.current.rows[c.key]?.p?.impressions || S.nums.current.rows[c.key]?.p?.spend) && prev[c.key]?.p?.spend)) return false;
     if (q && !`${c.name} ${c.id} ${c.creativeId || ''} ${c.campaign} ${c.group || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -154,6 +156,9 @@ const statusText = (c) => esc(isLive(c) ? 'Active' : String(c.status || '').char
 const vals = (c, which = 'current') => creativeValues(c, S.nums[which]?.rows?.[c.key], S.source, S.info);
 const ratioNow = () => resolve().ratio;
 const tot = (list, which = 'current') => (S.nums[which] ? totalValues(list, S.nums[which].rows, S.source, S.info) : null);
+/** Comparison totals for the creatives that match `pred` (default: all) in the comparison period itself. */
+const ptot = (pred) => (S.nums.compare ? tot(filtered('compare').filter(pred || (() => true)), 'compare') : null);
+const statusWord = () => ({ delivered: 'ran', active: 'active now', stopped: 'stopped this period', all: 'listed' })[S.status] || 'ran';
 function dl(key, cur, prev) {
   if (!S.nums.compare || !S.showChange) return '';
   const c = change(key, cur, prev, ratioNow()); if (!c) return '';
@@ -233,7 +238,7 @@ function head(title, sub, noCtl = false) {
     ${noCtl ? '' : `<div class="ctl">
       <label class="search">${I.search}<input id="q" placeholder="Search creatives by name, ID or campaign" autocomplete="off" value="${esc(S.q)}">${S.q ? '<button class="x" data-clear="q" title="Clear search">✕</button>' : '<kbd>/</kbd>'}</label>
       <span class="pill" data-pop="date">${I.cal}${dNum(cur.start)} – ${dNum(cur.end)}${I.down}${pop === 'date' ? popDate() : ''}</span>
-      <span class="pill" data-pop="cmp">${I.cmp}<span class="k">vs</span>${esc(cmpName().replace(' (weekly avg)', ''))}${I.down}${pop === 'cmp' ? popCmp() : ''}</span>
+      <span class="pill" data-pop="cmp">${I.cmp}<span class="k">vs</span>${esc(S.cmp === 'prev4' ? 'Previous 4 weeks' : S.cmp === 'prev' ? 'Previous period' : 'No comparison')}${I.down}${pop === 'cmp' ? popCmp() : ''}</span>
       <span class="pill ${n ? 'set' : ''}" data-pop="filter">${I.filter}Filter${n ? `<span class="n">${n}</span>` : ''}${I.down}${pop === 'filter' ? filterPop() : ''}</span>
       <span class="pill" data-pop="attr">${I.attr}<span class="k">TW</span>${esc(S.model)} · ${esc(wl[S.window] || S.window)}${I.down}${pop === 'attr' ? popAttr() : ''}</span>
     </div>`}</div>${noCtl ? '' : chips()}`;
@@ -301,6 +306,7 @@ const canAdd = (keys, k) => !keys.includes(k) && keys.length < 3 && unitsOf([...
 const cmFmt = (k) => (v) => fmt(v, CM[k].fmt);
 const cmAxis = (k) => (v) => { const f = CM[k].fmt; return f === 'money' ? fmt(v, Math.abs(v) < 10 && v !== 0 ? 'money2' : 'money') : f === 'dec1' ? fmt(v, 'int') : fmt(v, f); };
 /** Value of a chart metric from one aggregated bucket { spend, impressions, clicks, atc, revenue, orders }. */
+const chartKeys = () => (S.mix.length ? S.mix : [CM[S.chart] ? S.chart : 'spend']);
 function cmVal(k, a) {
   const d = (x, y) => (y ? x / y : null);
   switch (k) {
@@ -312,29 +318,35 @@ function cmVal(k, a) {
   }
 }
 function renderOverview() {
-  const list = filtered(); const t = tot(list); const pt = tot(list, 'compare');
+  const list = filtered(); const t = tot(list); const pt = ptot();
   const items = list.map((c) => ({ c, v: vals(c), pv: S.nums.compare ? vals(c, 'compare') : null }));
   const live = list.filter(isLive).length;
-  const chSel = clean('channels'); const saved = S.channels; S.channels = new Set(); const allCh = filtered(); S.channels = saved;
-  const chs = S.info.channels.map((ch) => { const cs = allCh.filter((c) => c.channel === ch); return { ch, cs, t: tot(cs), pt: tot(cs, 'compare'), on: chSel.has(ch) }; }).filter((x) => x.cs.length).sort((a, b) => b.t.spend - a.t.spend);
+  const chSel = clean('channels'); const saved = S.channels; S.channels = new Set(); const allCh = filtered(); const allChCmp = S.nums.compare ? filtered('compare') : []; S.channels = saved;
+  const chs = S.info.channels.map((ch) => { const cs = allCh.filter((c) => c.channel === ch); const pcs = allChCmp.filter((c) => c.channel === ch); return { ch, cs, t: tot(cs), pt: S.nums.compare ? tot(pcs, 'compare') : null, on: chSel.has(ch) }; }).filter((x) => x.cs.length).sort((a, b) => b.t.spend - a.t.spend);
   const top = [...items].filter((x) => x.v.spend > 0 && !isNA(x.v[S.topSort]) && x.v[S.topSort] != null).sort((a, b) => b.v[S.topSort] - a.v[S.topSort]).slice(0, 6);
   const fat = fatigueMap();
-  const fs = steps(list, 'current'); const fp = S.nums.compare ? steps(list, 'compare') : null;
-  const rate = (st, j) => (st && j && st[j].v != null && st[j - 1].v ? st[j].v / st[j - 1].v : null);
+  const fs = steps(list, 'current'); const fp = S.nums.compare ? steps(filtered('compare'), 'compare') : null;
+  const rate = (st, j) => (st && j ? st[j].rate : null);
   let worst = -1; for (let j = 2; j < fs.length; j++) if (rate(fs, j) != null && (worst < 0 || rate(fs, j) < rate(fs, worst))) worst = j;
   const maxL = Math.log10(Math.max(fs[0].v, 10));
   const att = attention(items);
   const heroKey = S.mix[0] || S.chart; const stat = ([k, ic]) => `<div class="stat ${heroKey === k ? 'hero' : ''}" data-chart="${k}" data-tip="Show ${METRIC[k].label} by week"><div class="l"><span data-tip="${esc(METRIC[k].def)}">${METRIC[k].label}</span><span class="ico">${ic}</span></div><div class="v">${isNA(t[k]) ? `<span class="na" data-tip="${esc(t[k].na)}">No data</span>` : fmtM(k, t[k])}</div><div class="f">${isNA(t[k]) ? '' : dl(k, t[k], pt?.[k])}<span>${S.nums.compare ? (S.cmp === 'prev4' ? 'vs prev. 4 wk' : 'vs prev. period') : 'this period'}</span></div></div>`;
   const k = S.chart; const wk = S.weekly?.series || {};
-  const weekVals = S.info.weeks.map((w) => { let a = { spend: 0, impressions: 0, clicks: 0, atc: 0, twRevenue: 0 }; for (const c of list) { const p = (wk[c.key] || []).find((x) => x.w === w.start); if (p) for (const key of Object.keys(a)) a[key] += p[key] || 0; } return { w, a }; });
+  const weekVals = S.info.weeks.map((w) => { let a = { spend: 0, impressions: 0, clicks: 0, atc: 0, twRevenue: 0, twOrders: 0 }; for (const c of list) { const p = (wk[c.key] || []).find((x) => x.w === w.start); if (p) for (const key of Object.keys(a)) a[key] += p[key] || 0; } return { w, a }; });
   const wv = (a) => ({ spend: a.spend, impressions: a.impressions, clicks: a.clicks, ctr: a.impressions ? a.clicks / a.impressions : null, atc: a.atc, revenue: a.twRevenue, purchases: null, twRoas: a.spend ? a.twRevenue / a.spend : null })[k];
-  const chartKey = S.mix[0] && METRIC[S.mix[0]] ? S.mix[0] : (CHART_TABS.includes(k) || k === 'twRoas' ? k : 'spend');
+  const chartKey = chartKeys()[0];
+  // The chart draws Triple Whale revenue/orders and ad-platform add to carts whatever the site source is, so the headline must use the same numbers.
+  const hv = (ls, which) => { const T = tot(ls, which); if (!T) return null; const pa = ls.reduce((a, c) => a + (S.nums[which].rows[c.key]?.p?.atc || 0), 0); const to = ls.reduce((a, c) => a + (S.nums[which].rows[c.key]?.tw?.orders || 0), 0); return { ...T, revenue: T._twRev, atc: pa, purchases: to, cpatc: pa ? T.spend / pa : null }; };
+  const H = hv(list, 'current'); const PH = S.nums.compare ? hv(filtered('compare'), 'compare') : null;
+  const HL = { revenue: 'Revenue (Triple Whale)', atc: 'Add to carts (ad platforms)', purchases: 'Purchases (Triple Whale)', cpatc: 'Cost per add to cart (ad platforms)' };
+  const headVal = (v) => (chartKey === 'cpatc' ? fmt(v, 'money2') : fmtM(chartKey, v));
+  const headDl = () => (chartKey === 'cpatc' ? (() => { const c = S.nums.compare && PH?.cpatc && H.cpatc != null ? change('cpatc', H.cpatc, PH.cpatc, 1) : null; return c && c.pct != null ? `<span class="d ${Math.abs(c.pct) < 0.005 ? 'flat' : c.pct < 0 ? 'good' : 'bad'}">${c.pct > 0.005 ? '↑' : c.pct < -0.005 ? '↓' : ''}${fmtPct(c.pct).replace(/^[+−±]/, '')}</span>` : ''; })() : dl(chartKey, H[chartKey], PH?.[chartKey]));
   const ovFacts = { ...factsPeriod(), creatives: list.length, active: live, totals: factsTotals(t, pt, ['spend', 'impressions', 'clicks', 'ctr', 'atc', 'purchases', 'revenue', 'twRoas']), channels: chs.map((x) => ({ channel: x.ch, spend: roundv(x.t.spend), spendChangePct: chgPct('spend', x.t.spend, x.pt?.spend), ctr: roundv(x.t.ctr), ctrChangePct: chgPct('ctr', x.t.ctr, x.pt?.ctr), creatives: x.cs.length, active: x.cs.filter(isLive).length })), weeklySpend: weekVals.map(({ w, a }) => ({ week: w.start, spend: Math.round(a.spend), inPeriod: w.start >= S.start && w.end <= S.end })) };
   const stFacts = { ...factsPeriod(), rule: 'a creative needs ≥100 clicks and ≥£100 spend to be ranked; compare only within a stage', stages: stageWinners(items).map((b) => ({ stage: b.st, judgedOn: METRIC[b.key].label, betterWhen: STAGE_KPI[b.st].better === 'down' ? 'lower' : 'higher', creatives: b.all, ranked: b.n, spend: roundv(tot(list.filter((c) => c.stage === b.st)).spend), strongest: b.best ? { name: b.best.c.name, channel: b.best.c.channel, spend: roundv(b.best.v.spend), value: roundv(b.best.v[b.key]) } : null, weakest: b.worst ? { name: b.worst.c.name, channel: b.worst.c.channel, spend: roundv(b.worst.v.spend), value: roundv(b.worst.v[b.key]) } : null })) };
   const fnFacts = { ...factsPeriod(), creatives: list.length, funnel: fs.map((st, j) => ({ step: st.l, volume: roundv(st.v), stepRate: roundv(rate(fs, j)), stepRateComparison: fp ? roundv(rate(fp, j)) : null })), largestDrop: worst > 0 ? { from: fs[worst - 1].l, to: fs[worst].l, rate: roundv(rate(fs, worst)) } : null, spend: roundv(t.spend), orders: roundv(t.purchases), revenue: roundv(t.revenue), twRoas: roundv(t.twRoas) };
   $('#app').innerHTML = `${head()}
     <section class="card"><div class="spendcard"><div><div class="ch"><h3>Total spend</h3><span class="right"><span class="sel" style="cursor:default">£ GBP</span></span></div>
-        <div class="big">${fmtM('spend', t.spend)}</div><div>${dl('spend', t.spend, pt?.spend) || ''}<span class="muted small">${S.nums.compare ? ` vs ${esc(cmpShort())}` : ''}</span></div><div class="muted small" style="margin-top:4px">${list.length} creatives ran · ${live} active now · ${esc(range(S.start, S.end))}</div>
+        <div class="big">${fmtM('spend', t.spend)}</div><div>${dl('spend', t.spend, pt?.spend) || ''}<span class="muted small">${S.nums.compare ? ` vs ${esc(cmpShort())}${scaledNote() ? ` <span data-tip="${esc(scaledNote())}">*</span>` : ''}` : ''}</span></div><div class="muted small" style="margin-top:4px">${list.length} creatives ${statusWord()} · ${live} active now · ${esc(range(S.start, S.end))}</div>
         <div class="actions"><button class="btn lime" data-view="report">${I.doc} Weekly report</button><button class="btn" data-export="csv">${I.export} Export</button></div></div>
       <div><div class="minis-h">Spend by channel <span>| ${chs.length} channels · click one to filter, click again to clear</span></div>
         <div class="minis">${chs.map((x) => `<div class="mini ${x.on ? 'on' : chSel.size ? 'dim' : ''}" data-setdim="channels" data-val="${esc(x.ch)}" data-tip="${x.on ? 'Clear the channel filter' : `Show only ${esc(x.ch)}`}">${x.on ? '<span class="x">✕</span>' : ''}<div class="l">${chDot(x.ch)}<span>${esc(x.ch)}</span></div><div class="v">${fmtM('spend', x.t.spend)} ${dl('spend', x.t.spend, x.pt?.spend)}</div><div class="s ${x.cs.some(isLive) ? 'on' : 'off'}">${x.cs.filter(isLive).length}/${x.cs.length} active · CTR ${fmtM('ctr', x.t.ctr)}</div></div>`).join('')}</div></div></div></section>
@@ -344,7 +356,7 @@ function renderOverview() {
           <span class="cf-tabs">${CHART_TABS.map((m) => `<button class="${!S.mix.length && chartKey === m ? 'on' : ''}" data-chart="${m}">${{ atc: 'Carts', impressions: 'Impr.' }[m] || METRIC[m].label}</button>`).join('')}</span>
           <span class="sel ${S.mix.length ? 'on' : ''}" data-pop="mix" style="${S.mix.length ? 'background:var(--lime-2);border:1px solid var(--lime)' : ''}">${I.cols}${S.mix.length ? `Mix: ${S.mix.map((k) => CM[k].label).join(' + ')}` : 'Compare metrics'}${I.down}${pop === 'mix' ? mixPop() : ''}</span>
           <span class="cf-tabs"><button class="${S.gran === 'week' ? 'on' : ''}" data-gran="week">Weeks</button><button class="${S.gran === 'day' ? 'on' : ''}" data-gran="day">Days</button></span>${aiBtn('overview', ovFacts)}</span></div>
-        <div class="big" style="font-size:24px;margin:2px 0 2px">${isNA(t[chartKey]) ? '–' : fmtM(chartKey, t[chartKey])} ${isNA(t[chartKey]) ? '' : dl(chartKey, t[chartKey], pt?.[chartKey])}</div><div class="muted small" style="margin-bottom:8px">${esc(METRIC[chartKey].label)} in the selected period · ${S.gran === 'day' ? `one bar per day, ${esc(range(S.start, S.end))}` : 'all weeks, selected weeks in blue · click a bar to select that week'}${S.mix.length ? ' · totals as bars, rates as lines' : ''}</div>
+        <div class="big" style="font-size:24px;margin:2px 0 2px">${H[chartKey] == null || isNA(H[chartKey]) ? '–' : headVal(H[chartKey])} ${H[chartKey] == null || isNA(H[chartKey]) ? '' : headDl()}</div><div class="muted small" style="margin-bottom:8px">${esc(HL[chartKey] || METRIC[chartKey].label)} in the selected period · ${S.gran === 'day' ? `one bar per day, ${esc(range(S.start, S.end))}` : 'all weeks, selected weeks in blue · click a bar to select that week'}${S.mix.length ? ' · totals as bars, rates as lines' : ''}</div>
         <div class="chart" id="chart"></div>
         <div class="legend" id="legend" style="margin-top:8px"></div>${aiOut('overview', ovFacts)}</section>
     </div>
@@ -359,13 +371,14 @@ function renderOverview() {
         <section class="card fill"><div class="ch"><div><h3>From impression to purchase</h3><div class="sub">Site activity · ${SOURCES[S.source].label}${S.nums.compare ? ` · change = step rate vs ${esc(cmpShort())}` : ''}</div></div><span class="right">${aiBtn('funnel', fnFacts)}</span></div>${aiOut('funnel', fnFacts)}
           <table class="ft"><thead><tr><th>Stage</th><th>Step conversion</th><th class="r">Volume</th><th class="r">Change</th></tr></thead><tbody>
           ${fs.map((s, j) => { const r = rate(fs, j); const pr = rate(fp, j); const ch = r != null && pr ? (r - pr) / pr : null; const cls = ch == null ? 'flat' : Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'good' : 'bad';
-            return `<tr class="${j === worst ? 'worst' : ''}"><td class="stage" data-tip="${esc(METRIC[s.k].def)}">${s.l}</td><td class="conv">${j === 0 ? '<span class="start">Starting volume</span>' : r == null ? `<span class="start na" data-tip="${esc(s.na || 'No data')}">No data</span>` : `<div class="rate">${fmt(r, 'pct2')}</div><div class="rb"><span style="width:${Math.max(1, r * 100)}%"></span></div>`}</td><td class="r vol">${s.v == null ? `<span class="na" data-tip="${esc(s.na || '')}">–</span>` : fmtM(s.k, s.v)}</td><td class="r chg ${cls}">${j === 0 || ch == null || !Number.isFinite(ch) ? '—' : fmtPct(ch)}</td></tr>`; }).join('')}
+            return `<tr class="${j === worst ? 'worst' : ''}"><td class="stage" data-tip="${esc(METRIC[s.k].def)}${s.from && s.from !== fs[j - 1].l ? ` Rate is measured from ${esc(s.from.toLowerCase())}, the nearest earlier step with data.` : ''}">${s.l}</td><td class="conv">${j === 0 ? '<span class="start">Starting volume</span>' : r == null ? `<span class="start na" data-tip="${esc(s.na || 'No data')}">No data</span>` : `<div class="rate">${fmt(r, 'pct2')}</div><div class="rb"><span style="width:${Math.max(1, r * 100)}%"></span></div>`}</td><td class="r vol">${s.v == null ? `<span class="na" data-tip="${esc(s.na || '')}">–</span>` : fmtM(s.k, s.v)}</td><td class="r chg ${cls}">${j === 0 || ch == null || !Number.isFinite(ch) ? '—' : fmtPct(ch)}</td></tr>`; }).join('')}
           </tbody></table>
-          ${worst > 0 ? `<div class="drop"><b>Largest drop</b> · Only ${fmtM(fs[worst].k, fs[worst].v)} of ${fmtM(fs[worst - 1].k, fs[worst - 1].v)} ${fs[worst - 1].l.toLowerCase()} ${({ sessions: 'led to a session', atc: 'added something to the basket', checkouts: 'started a checkout', purchases: 'became a purchase' })[fs[worst].k]}.</div>` : ''}
-          <div class="ft-foot"><div><span>Revenue</span><b>${isNA(t.revenue) ? '–' : fmtM('revenue', t.revenue)}</b></div><div><span>Ad spend</span><b>${fmtM('spend', t.spend)}</b></div><div><span>ROAS</span><b>${isNA(t.twRoas) ? '–' : fmtM('twRoas', t.twRoas)}</b></div></div></section>
+          ${worst > 0 ? (() => { const from = fs.find((x) => x.l === fs[worst].from) || fs[worst - 1]; return `<div class="drop"><b>Largest drop</b> · Only ${fmt(fs[worst].rate, 'pct2')} of ${from.l.toLowerCase()} ${({ clicks: 'were clicked', sessions: 'led to a session', atc: 'added something to the basket', checkouts: 'started a checkout', purchases: 'became a purchase' })[fs[worst].k]} (${fmtM(fs[worst].k, fs[worst].v)} of ${fmtM(from.k, from.v)}, counting only creatives that report both).</div>`; })() : ''}
+          ${fs.some((x) => x.cov != null && x.cov < 0.995) ? `<div class="muted small" style="margin-top:8px">${fs.filter((x) => x.cov != null && x.cov < 0.995).map((x) => `${x.l}: ${esc(SOURCES[S.source].label)} covers ${fmt(x.cov, 'pct0')} of spend${x.covWhy ? ` (${esc(x.covWhy.replace(/\.$/, '').toLowerCase())})` : ''}`).join(' · ')}. Step rates use only the creatives that report both steps.</div>` : ''}
+          <div class="ft-foot"><div><span>Revenue (${esc(SOURCES[S.source].short)})</span><b>${isNA(t.revenue) ? '–' : fmtM('revenue', t.revenue)}</b></div><div><span>Ad spend</span><b>${fmtM('spend', t.spend)}</b></div><div><span>TW ROAS</span><b>${isNA(t.twRoas) ? '–' : fmtM('twRoas', t.twRoas)}</b></div></div></section>
 
       </div>
-      <section class="card"><div class="ch"><div><h3>Creatives</h3><div class="sub">${list.length} creatives ran in the period · ${att.length} need attention · click a row for insights</div></div><span class="right"><span class="sel" data-pop="alerts2">${I.bell}Needs attention <span class="tag lime">${att.length}</span>${pop === 'alerts2' ? alertsPop(items) : ''}</span><a class="btn sm dark" data-view="creatives">View all</a></span></div>
+      <section class="card"><div class="ch"><div><h3>Creatives</h3><div class="sub">${list.length} creatives ${statusWord()} · ${att.length} need attention · click a row for insights</div></div><span class="right"><span class="sel" data-pop="alerts2">${I.bell}Needs attention <span class="tag lime">${att.length}</span>${pop === 'alerts2' ? alertsPop(items) : ''}</span><a class="btn sm dark" data-view="creatives">View all</a></span></div>
         ${levelTable(list, 8)}</section>
     </div>
     <section class="card" style="margin-top:16px"><div class="ch"><div><h3>Top creatives</h3><div class="sub">the ads themselves, ranked by ${esc(METRIC[S.topSort].label.toLowerCase())} in the period · previews are sandbox placeholders · click one for insights</div></div><span class="right"><span class="sel" data-pop="topsort"><span class="k">Rank by</span>${esc(METRIC[S.topSort].label)}${I.down}${pop === 'topsort' ? `<div class="pop right">${['spend', 'impressions', 'clicks', 'ctr', 'atc', 'purchases', 'revenue', 'twRoas'].map((m) => `<div class="mi ${m === S.topSort ? 'on' : ''}" data-topsort="${m}">${METRIC[m].label}</div>`).join('')}</div>` : ''}</span><a class="btn sm" data-view="creatives">All creatives</a></span></div>
@@ -389,18 +402,18 @@ function mixPop() {
 }
 async function drawMain(list, weekVals) {
   const el = $('#chart'); const lg = $('#legend'); if (!el) return;
-  const keys = S.mix.length ? S.mix : [S.chart === 'twRoas' || CM[S.chart] ? S.chart : 'spend'];
+  const keys = chartKeys();
   let labels; let tips; let buckets; let hi = [];
   if (S.gran === 'day') {
     el.innerHTML = '<div class="muted small" style="padding:40px 0;text-align:center">Loading days…</div>';
     try { const d = await loadDaily(list.map((c) => c.key)); if (S.page !== 'overview' || !$('#chart')) return;
-      const src = S.source === 'platform' ? 'p' : S.source;
+      const src = { platform: 'p', tw: 'tw', ga4: 'ga' }[S.source] || 'tw';
       buckets = d.current.p.map((p, i) => { const tw = d.current.tw[i] || {}; const site = d.current[src]?.[i] || {}; return { spend: p.spend || 0, impressions: p.impressions || 0, clicks: p.clicks || 0, atc: S.source === 'platform' ? (p.atc || 0) : (site.atc || 0), revenue: tw.revenue || 0, orders: tw.orders || 0 }; });
       labels = d.current.p.map((p) => dShort(p.d)); tips = d.current.p.map((p) => dLong(p.d));
     } catch (e) { el.innerHTML = `<div class="muted small">${esc(e.message)}</div>`; return; }
   } else {
     buckets = weekVals.map(({ a }) => ({ spend: a.spend, impressions: a.impressions, clicks: a.clicks, atc: a.atc, revenue: a.twRevenue, orders: a.twOrders }));
-    labels = weekVals.map(({ w }) => dShort(w.start)); tips = weekVals.map(({ w }) => `Week of ${dLong(w.start)}`); hi = weekVals.map(({ w }) => w.start >= S.start && w.end <= S.end);
+    labels = weekVals.map(({ w }) => dShort(w.start)); tips = weekVals.map(({ w }) => `Week of ${dLong(w.start)}`); hi = weekVals.map(({ w }) => w.start <= S.end && w.end >= S.start);
   }
   const units = [...unitsOf(keys)];
   const series = keys.map((k) => ({ name: CM[k].label, color: CM[k].color, kind: CM[k].kind, axis: units.indexOf(CM[k].unit) === 0 ? 'l' : 'r', values: buckets.map((b) => cmVal(k, b)), fmt: cmFmt(k) }));
@@ -441,7 +454,7 @@ function levelTable(list, limit) {
   const cols = full ? COLSETS[S.cols] : COMPACT;
   const th = (key) => `<th data-sort="${key}" data-tip="${esc(METRIC[key].def + (METRIC[key].src ? ` Source: ${SOURCES[S.source].label}.` : ''))}">${METRIC[key].label}${S.sort.key === key ? `<span class="ar">${S.sort.dir > 0 ? '↑' : '↓'}</span>` : ''}</th>`;
   const td = (key, v, pv) => `<td>${v$(key, v)}${isNA(v) ? '' : `<span class="sub">${dl(key, v, pv)}</span>`}</td>`;
-  const T = tot(list); const TP = tot(list, 'compare') || {};
+  const T = tot(list); const TP = ptot() || {};
   if (S.level === 'creatives') {
     const sorted = [...list].sort((a, b) => { const x = sv(a, S.sort.key); const y = sv(b, S.sort.key); return (x > y ? 1 : x < y ? -1 : 0) * S.sort.dir; });
     const pageRows = limit ? sorted.slice(0, limit) : sorted.slice(S.pageNo * S.rows, (S.pageNo + 1) * S.rows);
@@ -454,7 +467,7 @@ function levelTable(list, limit) {
     if (full && S.groupBy !== 'none') {
       const kf = { campaign: (c) => c.campaign, channel: (c) => c.channel, stage: (c) => c.stage, format: (c) => c.format }[S.groupBy];
       const gm = new Map(); for (const c of sorted) { const g = kf(c); if (!gm.has(g)) gm.set(g, []); gm.get(g).push(c); }
-      for (const [g, cs] of [...gm.entries()].sort((a, b) => tot(b[1]).spend - tot(a[1]).spend)) { const gv = tot(cs); const gp = tot(cs, 'compare') || {}; body += `<tr class="grp"><td class="l" colspan="${full ? 3 : 2}">${esc(g)} <span class="muted" style="font-weight:400">· ${cs.length} creatives</span></td>${cols.map((key) => td(key, gv[key], gp[key])).join('')}<td></td></tr>${cs.map(row).join('')}`; }
+      for (const [g, cs] of [...gm.entries()].sort((a, b) => tot(b[1]).spend - tot(a[1]).spend)) { const gv = tot(cs); const gp = ptot((c) => kf(c) === g) || {}; body += `<tr class="grp"><td class="l" colspan="${full ? 3 : 2}">${esc(g)} <span class="muted" style="font-weight:400">· ${cs.length} creatives</span></td>${cols.map((key) => td(key, gv[key], gp[key])).join('')}<td></td></tr>${cs.map(row).join('')}`; }
     } else body = pageRows.map(row).join('');
     return `${tb}<div class="tw"><table class="t ${full ? 'full' : ''}"><thead><tr><th class="l">Status</th><th class="l" data-sort="name">Creative${S.sort.key === 'name' ? `<span class="ar">${S.sort.dir > 0 ? '↑' : '↓'}</span>` : ''}</th>${full ? '<th class="l">ID</th>' : ''}${cols.map(th).join('')}<th></th></tr></thead>
       <tbody>${body || `<tr><td colspan="${cols.length + (full ? 4 : 3)}" style="text-align:center;color:var(--ink-3);height:120px;cursor:default">No creatives match. Clear a filter or widen the dates.</td></tr>`}</tbody>
@@ -462,7 +475,7 @@ function levelTable(list, limit) {
   }
   const kf = { campaigns: (c) => c.campaign, channels: (c) => c.channel, stages: (c) => c.stage, markets: (c) => c.market || '—', formats: (c) => c.format || '—' }[S.level];
   const gm = new Map(); for (const c of list) { const g = kf(c); if (!gm.has(g)) gm.set(g, []); gm.get(g).push(c); }
-  const gs = [...gm.entries()].map(([g, cs]) => ({ g, cs, v: tot(cs), pv: tot(cs, 'compare') || {} })).sort((a, b) => b.v.spend - a.v.spend).slice(0, limit || Infinity);
+  const gs = [...gm.entries()].map(([g, cs]) => ({ g, cs, v: tot(cs), pv: ptot((c) => kf(c) === g) || {} })).sort((a, b) => b.v.spend - a.v.spend).slice(0, limit || Infinity);
   const name = LEVELS.find((l) => l[0] === S.level)[1].replace(/s$/, '');
   const maxSpend = Math.max(...gs.map((x) => x.v.spend), 0) || 1;
   const rowLogo = (x) => (S.level === 'channels' ? chDot(x.g) : S.level === 'campaigns' ? chDot(x.cs[0].channel) : '');
@@ -531,7 +544,7 @@ function openPanel(key) {
   document.querySelectorAll('tr.sel-row').forEach((x) => x.classList.remove('sel-row')); document.querySelectorAll(`tr[data-open="${CSS.escape(key)}"]`).forEach((x) => x.classList.add('sel-row'));
   const s = S.weekly?.series?.[key] || []; const k = S.pmetric;
   const wv = (x) => ({ spend: x.spend, impressions: x.impressions, clicks: x.clicks, ctr: x.impressions ? x.clicks / x.impressions : null, atc: x.atc, twRoas: x.spend ? (x.twRevenue || 0) / x.spend : null })[k];
-  if (s.length) barChart($('#pchart'), s.map((x) => ({ label: dShort(x.w), tipLabel: `Week of ${dLong(x.w)}`, v: wv(x), hi: x.w >= S.start && x.w <= S.end })), { fmt: (v) => fmtM(k, v), fmtAxis: axisFmt(k), height: 180 });
+  if (s.length) barChart($('#pchart'), s.map((x) => ({ label: dShort(x.w), tipLabel: `Week of ${dLong(x.w)}`, v: wv(x), hi: x.w <= S.end && addDays(x.w, 6) >= S.start })), { fmt: (v) => fmtM(k, v), fmtAxis: axisFmt(k), height: 180 });
   else $('#pchart').innerHTML = '<div class="muted small">No weekly data for this creative.</div>';
   if (c.platform === 'Meta') loadBreakdowns().then((bd) => {
     if (S.open !== key) return;
@@ -550,20 +563,31 @@ $('#panel').addEventListener('click', (e) => { if (e.target.closest('.x')) retur
   if (e.target.closest('[data-view="settings"]')) { closePanel(); S.page = 'settings'; writeHash(); render(); } });
 
 // ================================================================ weekly report
+/** Funnel steps for a list. Each step rate is worked out only over creatives that report both that step and the previous step with data, so steps never mix one source's numerator with another's denominator. */
 function steps(list, which) {
   const t = tot(list, which); if (!t) return null; const g = (k) => (isNA(t[k]) ? null : t[k]);
-  return [{ k: 'impressions', l: 'Impressions', v: t.impressions }, { k: 'clicks', l: 'Clicks', v: t.clicks }, { k: 'sessions', l: 'Sessions', v: g('sessions'), na: isNA(t.sessions) ? t.sessions.na : null }, { k: 'atc', l: 'Add to carts', v: g('atc'), na: isNA(t.atc) ? t.atc.na : null }, { k: 'checkouts', l: 'Checkouts', v: g('checkouts'), na: isNA(t.checkouts) ? t.checkouts.na : null }, { k: 'purchases', l: 'Purchases', v: g('purchases'), na: isNA(t.purchases) ? t.purchases.na : null }];
+  const KS = [['impressions', 'Impressions'], ['clicks', 'Clicks'], ['sessions', 'Sessions'], ['atc', 'Add to carts'], ['checkouts', 'Checkouts'], ['purchases', 'Purchases']];
+  const per = list.map((c) => vals(c, which));
+  const out = KS.map(([k, l]) => ({ k, l, v: g(k), na: isNA(t[k]) ? t[k].na : null, cov: t._coverage?.[k]?.share ?? null, covWhy: t._coverage?.[k]?.why || null, rate: null }));
+  for (let j = 1; j < out.length; j++) {
+    if (out[j].v == null) continue;
+    let i = j - 1; while (i > 0 && out[i].v == null) i--; // compare with the nearest earlier step that has data
+    const a = out[i].k; const b = out[j].k; let num = 0; let den = 0;
+    for (const v of per) { if (isNA(v[a]) || isNA(v[b]) || v[a] == null || v[b] == null) continue; num += v[b]; den += v[a]; }
+    out[j].rate = den ? num / den : null; out[j].from = out[i].l;
+  }
+  return out;
 }
 const RATE = ['Click-through', 'Click → session', 'Session → add to cart', 'Add to cart → checkout', 'Checkout → purchase'];
 function groupTbl(list, kf, label) {
   const cols = ['spend', 'impressions', 'ctr', 'cpc', 'sessions', 'atc', 'purchases', 'revenue', 'twRoas', 'bookings', 'enquiries'];
   const gm = new Map(); for (const c of list) { const g = kf(c) || '—'; if (!gm.has(g)) gm.set(g, []); gm.get(g).push(c); }
-  const gs = [...gm.entries()].map(([g, cs]) => ({ g, cs, v: tot(cs), pv: tot(cs, 'compare') || {} })).sort((a, b) => b.v.spend - a.v.spend);
+  const gs = [...gm.entries()].map(([g, cs]) => ({ g, cs, v: tot(cs), pv: ptot((c) => (kf(c) || '—') === g) || {} })).sort((a, b) => b.v.spend - a.v.spend);
   return `<div class="tw"><table class="t"><thead><tr><th class="l">${label}</th><th>Creatives</th>${cols.map((k) => `<th data-tip="${esc(METRIC[k].def)}">${METRIC[k].label}</th>`).join('')}</tr></thead><tbody>${gs.map((x) => `<tr style="cursor:default"><td class="l" style="max-width:340px;overflow:hidden;text-overflow:ellipsis">${esc(x.g)}</td><td>${x.cs.length}</td>${cols.map((k) => `<td>${v$(k, x.v[k])}${isNA(x.v[k]) ? '' : `<span class="sub">${dl(k, x.v[k], x.pv[k])}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function renderReport() {
   const i = S.info; const list = filtered(); const { cur, cmp } = resolve(); const r = ratioNow(); const fat = fatigueMap();
-  const t = tot(list); const pt = tot(list, 'compare');
+  const t = tot(list); const pt = ptot();
   const items = list.map((c) => ({ c, v: vals(c), pv: S.nums.compare ? vals(c, 'compare') : null }));
   const med = {}; for (const st of i.stages) { const vs = items.filter((x) => x.c.stage === st && x.v.spend >= 100 && x.v.clicks >= 100).map((x) => x.v); med[st] = { cpm: median(vs.map((v) => v.cpm)), ctr: median(vs.map((v) => v.ctr)), twRoas: median(vs.map((v) => (isNA(v.twRoas) ? null : v.twRoas))), spendPerCreative: median(vs.map((v) => v.spend)) }; }
   const link = (c) => `<a class="rl" data-open="${esc(c.key)}">${esc(c.name)}</a>`;
@@ -580,7 +604,8 @@ function renderReport() {
   const cmpTxt = cmp ? ` against the ${cmpShort()}` : '';
   // ---- prose summary
   const p1 = `Fabergé spent ${n(t.spend, 'spend')} across <b>${list.length}</b> creatives${cmp ? ` (${pctTxt('spend')}${cmpTxt})` : ''}. They were shown ${n(t.impressions, 'impressions')} times and clicked ${n(t.clicks, 'clicks')} times, a CTR of ${n(t.ctr, 'ctr')}${cmp && pctTxt('ctr') ? ` (${pctTxt('ctr')})` : ''}. ${isNA(t.atc) ? '' : `${n(t.atc, 'atc')} add to carts followed${cmp && pctTxt('atc') ? ` (${pctTxt('atc')})` : ''}.`}`;
-  const p2 = `Triple Whale credits these ads with ${n(isNA(t.purchases) ? NAV : t.purchases, 'purchases')} orders worth ${n(isNA(t.revenue) ? NAV : t.revenue, 'revenue')}, a TW ROAS of ${n(t.twRoas, 'twRoas')}. Purchases are rare in this data, so ROAS rests on very few orders; add to carts and leads are the steadier signals this week.`;
+  const twO = items.reduce((a, x) => a + (x.v._tw?.orders || 0), 0);
+  const p2 = `Triple Whale credits these ads with ${n(twO, 'purchases')} orders worth ${n(t._twRev || 0, 'revenue')}, a TW ROAS of ${n(t.twRoas, 'twRoas')}${S.source !== 'tw' && !isNA(t.purchases) ? ` (${SOURCES[S.source].label} counts ${n(t.purchases, 'purchases')} purchases worth ${n(isNA(t.revenue) ? NAV : t.revenue, 'revenue')})` : ''}. Purchases are rare in this data, so ROAS rests on very few orders; add to carts and leads are the steadier signals this week.`;
   const stageSentences = bw.filter((b) => b.best).map((b) => `<b>${b.st}</b> is judged on ${METRIC[b.key].label}${b.fallback ? ' (no Triple Whale revenue in this stage)' : ''}: ${link(b.best.c)} leads at <b>${fmtM(b.key, b.best.v[b.key])}</b>${b.worst ? `, while ${link(b.worst.c)} trails at <b>${fmtM(b.key, b.worst.v[b.key])}</b>` : ''}.`);
   const dropTxt = worst > 0 ? `The funnel loses most people between <b>${fs[worst - 1].l.toLowerCase()}</b> and <b>${fs[worst].l.toLowerCase()}</b>: only <b>${fmt(rate(fs, worst), 'pct2')}</b> continue${fp && rate(fp, worst) ? ` (${fmt(rate(fp, worst), 'pct2')} in the comparison)` : ''}.` : '';
   const fatTxt = fatList.length ? `<b>${fatList.length}</b> creative${fatList.length === 1 ? ' shows' : 's show'} fatigue, their CTR falling well below their own best while frequency rose: ${fatList.slice(0, 3).map((x) => link(x.c)).join(', ')}${fatList.length > 3 ? ` and ${fatList.length - 3} more` : ''}.` : 'No creative shows fatigue signs this period.';
@@ -597,7 +622,7 @@ function renderReport() {
   const kpi = (k, label) => `<div class="kpi"><span>${label || METRIC[k].label}</span><b>${isNA(t[k]) ? '–' : fmtM(k, t[k])}</b>${isNA(t[k]) ? '<small class="muted">no data</small>' : (dl(k, t[k], pt?.[k]) || '<small class="muted">no comparison</small>')}</div>`;
   const recRow = (x) => `<tr data-open="${esc(x.c.key)}"><td class="l"><div class="nm">${preview(x.c, 'cr')}<div><div class="n">${esc(x.c.name)}</div><div class="i">${chDot(x.c.channel)}${esc(x.c.channel)} · ${esc(x.c.stage)} · ${esc(x.c.format)} · ID ${esc(x.c.id)}</div></div></div></td><td>${fmtM('spend', x.v.spend)}</td><td>${v$('ctr', x.v.ctr)}</td><td>${v$('atc', x.v.atc)}</td><td>${v$('twRoas', x.v.twRoas)}</td><td class="l why">${esc(x.s.why)}</td></tr>`;
   const num = (v) => (v == null || isNA(v) ? null : Math.round(v * 10000) / 10000);
-  const facts = { label: 'Sandbox data (synthetic)', period: { start: cur.start, end: cur.end, timezone: i.timezone }, comparison: cmp ? { start: cmp.start, end: cmp.end, note: r !== 1 ? 'totals per week' : null } : null, attribution: { model: S.model, window: S.window, siteSource: SOURCES[S.source].label }, creatives: list.length,
+  const facts = { label: 'Sandbox data (synthetic)', period: { start: cur.start, end: cur.end, timezone: i.timezone }, comparison: cmp ? { start: cmp.start, end: cmp.end, note: scaledNote() } : null, attribution: { model: S.model, window: S.window, siteSource: SOURCES[S.source].label }, creatives: list.length,
     totals: Object.fromEntries(['spend', 'impressions', 'clicks', 'ctr', 'atc', 'purchases', 'revenue', 'twRoas'].map((k) => [k, { value: num(t[k]), changePct: ch(k)?.pct != null ? Math.round(ch(k).pct * 1000) / 10 : null }])),
     byStage: bw.map((b) => ({ stage: b.st, judgedOn: METRIC[b.key].label, ranked: b.n, strongest: b.best ? { name: b.best.c.name, channel: b.best.c.channel, value: num(b.best.v[b.key]) } : null, weakest: b.worst ? { name: b.worst.c.name, channel: b.worst.c.channel, value: num(b.worst.v[b.key]) } : null })),
     funnel: fs.map((st, j) => ({ step: st.l, volume: num(st.v), stepRate: num(rate(fs, j)) })), largestDrop: worst > 0 ? { from: fs[worst - 1].l, to: fs[worst].l, rate: num(rate(fs, worst)) } : null,
@@ -605,13 +630,13 @@ function renderReport() {
   const TOC = [['glance', 'At a glance'], ['summary', 'Summary'], ['funnel', 'Funnel'], ['stage', 'By funnel stage'], ['channel', 'By channel'], ['market', 'By market'], ['campaign', 'By campaign'], ['recs', 'Recommendations'], ['attr', 'Attribution check'], ['limits', 'Limits and method']];
   const rep = i.sources; const plat = (pf) => { const ys = items.filter((x) => x.c.platform === pf); const row = (f) => ys.reduce((a, x) => a + f(x), 0); const rows = S.nums.current.rows; return { pf, spend: row((x) => x.v.spend), twSpend: row((x) => rows[x.c.key]?.tw?.spend || 0), twO: row((x) => x.v._tw?.orders || 0), twR: row((x) => x.v._tw?.revenue || 0), pP: row((x) => x.v._p?.purchases || 0), pR: row((x) => x.v._p?.revenue || 0), reports: (pf === 'Meta' ? rep.meta : rep.google).reports.includes('purchases') }; };
   const attrRow = (x) => `<tr><td class="l">${chDot(x.pf === 'Meta' ? 'Meta' : 'Performance Max')} ${x.pf === 'Meta' ? 'Meta' : 'Google Ads'}</td><td>${fmt(x.spend, 'money')}</td><td>${fmt(x.twSpend, 'money')} ${Math.abs(x.twSpend - x.spend) < Math.max(1, x.spend * 0.001) ? '<span class="tag good">match</span>' : '<span class="tag bad">differs</span>'}</td><td>${x.reports ? fmt(x.pP, 'dec1') : '<span class="na" data-tip="No purchase events are sent">not tracked</span>'}</td><td>${fmt(x.twO, 'dec1')}</td><td>${x.reports ? `${fmt(x.pR, 'money')}${x.pP && x.pR / x.pP < 5 ? ' <span class="tag warn" data-tip="Pennies per order: purchase value tracking looks broken">looks wrong</span>' : ''}` : '<span class="na">not tracked</span>'}</td><td>${fmt(x.twR, 'money')}</td></tr>`;
-  $('#app').innerHTML = `${head('Weekly creative report', `${dLong(cur.start)} – ${dLong(cur.end)}${cmp ? ` · compared with ${dLong(cmp.start)} – ${dLong(cmp.end)}${r !== 1 ? ' (totals per week)' : ''}` : ''} · ${esc(i.timezone)}`)}
+  $('#app').innerHTML = `${head('Weekly creative report', `${dLong(cur.start)} – ${dLong(cur.end)}${cmp ? ` · compared with ${dLong(cmp.start)} – ${dLong(cmp.end)}${r !== 1 ? ` (${days(cmp.start, cmp.end)} days, sums scaled)` : ''}` : ''} · ${esc(i.timezone)}`)}
     <div class="doc"><article class="rdoc">
       <header class="rhead"><div class="eyebrow"><span class="sandbox">Sandbox data</span> Weekly paid creative performance · Fabergé UK · fixed rules, no AI</div>
         <h1>${days(cur.start, cur.end) === 7 ? `Week of ${dLong(cur.start).replace(/^\w+, /, '')}` : esc(range(cur.start, cur.end))}</h1>
-        <p class="prose lead">Covers <b>${dLong(cur.start)}</b> to <b>${dLong(cur.end)}</b> in ${esc(i.timezone)}${cmp ? `, compared with the ${cmpShort()} (<b>${dLong(cmp.start)}</b> to <b>${dLong(cmp.end)}</b>${r !== 1 ? ', totals per week' : ''})` : ''}. Sales and site numbers from ${SOURCES[S.source].label}; attribution Triple Whale <b>${esc(S.model)}</b>, <b>${esc(S.window.replace('_', ' '))}</b> window.</p>
+        <p class="prose lead">Covers <b>${dLong(cur.start)}</b> to <b>${dLong(cur.end)}</b> in ${esc(i.timezone)}${cmp ? `, compared with the ${cmpShort()} (<b>${dLong(cmp.start)}</b> to <b>${dLong(cmp.end)}</b>${r !== 1 ? `, ${days(cmp.start, cmp.end)} days with sums scaled to ${days(cur.start, cur.end)}` : ''})` : ''}. Sales and site numbers from ${SOURCES[S.source].label}; attribution Triple Whale <b>${esc(S.model)}</b>, <b>${esc(S.window.replace('_', ' '))}</b> window.</p>
         <div class="ractions"><button class="btn sm" data-export="csv">${I.export} Export CSV</button><button class="btn sm lime" data-export="print">Print / PDF</button></div></header>
-      ${sec('01', 'glance', 'At a glance', `<div class="kpis">${kpi('spend')}${kpi('impressions')}${kpi('ctr')}${kpi('atc')}${kpi('revenue', 'Revenue (TW)')}${kpi('twRoas')}</div>`)}
+      ${sec('01', 'glance', 'At a glance', `<div class="kpis">${kpi('spend')}${kpi('impressions')}${kpi('ctr')}${kpi('atc')}${kpi('revenue', `Revenue (${SOURCES[S.source].short})`)}${kpi('twRoas')}</div>`)}
       ${sec('02', 'summary', 'Summary', `<p class="prose">${p1}</p><p class="prose">${p2}</p><p class="prose">${stageSentences.join(' ')}</p><p class="prose">${dropTxt} ${fatTxt}</p>
         ${todo.length ? `<div class="todo"><div class="eyebrow">This week's three moves</div><ol>${todo.map((x) => `<li><b>${x.s.action}</b> ${link(x.c)} <span class="muted">· ${esc(x.s.why)}</span></li>`).join('')}</ol></div>` : ''}${aiBlock(facts)}`)}
       ${sec('03', 'funnel', 'Funnel', `<table class="ft"><thead><tr><th>Stage</th><th>Step conversion</th><th class="r">Volume</th><th class="r">Change</th></tr></thead><tbody>
@@ -681,7 +706,8 @@ async function drawAttrModels(list) {
     <h3 style="margin:22px 0 8px;font-size:14px">Per creative</h3><div class="tw"><table class="t rt"><thead><tr><th class="l">Creative</th>${M.map((m) => `<th>${esc(m)}</th>`).join('')}</tr></thead><tbody>
       ${perCreative.map((x) => `<tr data-open="${esc(x.c.key)}"><td class="l"><div class="nm">${preview(x.c, 'cr')}<div><div class="n">${esc(x.c.name)}</div><div class="i">${chDot(x.c.channel)}${esc(x.c.channel)} · ${esc(x.c.stage)} · ID ${esc(x.c.id)}</div></div></div></td>${M.map((m) => { const v = x.row[m]; return `<td>${v ? `${fmt(v.orders, 'dec1')}<span class="sub muted">${fmt(v.revenue, 'money')}</span>` : '<span class="muted">0</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`}`;
   const SL = { Meta: '#1e3a8a', 'Performance Max': '#b45309', 'Demand Gen': '#047857', Shopping: '#a16207', YouTube: '#b91c1c', Search: '#4d7c0f' };
-  const sel = $('#attr-slope'); if (sel && anyOrders) slope(sel, { columns: M, divider: M.indexOf('Total Impact'), series: chans.filter((ch) => M.some((m) => agg[ch][m].orders > 0)).map((ch) => ({ name: ch, color: SL[ch] || '#475569', values: M.map((m) => share(ch, m)), tips: M.map((m) => `${fmt(agg[ch][m].orders, 'dec1')} orders (${fmt(share(ch, m), 'pct0')}) · ${fmt(agg[ch][m].revenue, 'money')}`) })), height: 300, fmt: (v) => fmt(v, 'pct0') });
+  const MD = M.filter((m) => totals[m].orders > 0);
+  const sel = $('#attr-slope'); if (sel && anyOrders) slope(sel, { columns: MD, divider: MD.indexOf('Total Impact'), series: chans.filter((ch) => MD.some((m) => agg[ch][m].orders > 0)).map((ch) => ({ name: ch, color: SL[ch] || '#475569', values: MD.map((m) => share(ch, m)), tips: MD.map((m) => `${fmt(agg[ch][m].orders, 'dec1')} orders (${fmt(share(ch, m), 'pct0')}) · ${fmt(agg[ch][m].revenue, 'money')}`) })), height: 300, fmt: (v) => fmt(v, 'pct0') });
 }
 
 // ================================================================ data & definitions
@@ -777,7 +803,7 @@ async function aiRun(x, after) {
 }
 const roundv = (v) => (v == null || isNA(v) ? null : Math.round(v * 10000) / 10000);
 const chgPct = (k, cur, prev) => { const c = S.nums.compare && prev != null && cur != null && !isNA(prev) && !isNA(cur) ? change(k, cur, prev, ratioNow()) : null; return c && c.pct != null && Number.isFinite(c.pct) ? Math.round(c.pct * 1000) / 10 : null; };
-function factsPeriod() { const { cur, cmp } = resolve(); return { label: 'Sandbox data (synthetic)', period: { start: cur.start, end: cur.end, timezone: S.info.timezone }, comparison: cmp ? { start: cmp.start, end: cmp.end, note: ratioNow() !== 1 ? 'totals per week' : null } : null, attribution: { model: S.model, window: S.window, siteSource: SOURCES[S.source].label }, filters: { channels: [...S.channels], search: S.q || null } }; }
+function factsPeriod() { const { cur, cmp } = resolve(); return { label: 'Sandbox data (synthetic)', period: { start: cur.start, end: cur.end, timezone: S.info.timezone }, comparison: cmp ? { start: cmp.start, end: cmp.end, note: scaledNote() } : null, attribution: { model: S.model, window: S.window, siteSource: SOURCES[S.source].label }, filters: { channels: [...S.channels], search: S.q || null } }; }
 function factsTotals(t, pt, keys) { return Object.fromEntries(keys.map((k) => [k, { value: roundv(t[k]), changePct: chgPct(k, t[k], pt?.[k]) }])); }
 
 // ================================================================ events
