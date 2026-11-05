@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="https://faberge-creative-dashboard.vercel.app"><img alt="Open the live dashboard" src="https://img.shields.io/badge/Live_dashboard-Open-2b4a7e?style=for-the-badge&logo=vercel&logoColor=white"></a>
+  <a href="https://faberge-creative-dashboard.vercel.app/#tour"><img alt="Take the 60-second guided tour" src="https://img.shields.io/badge/Guided_tour-60_s-15803d?style=for-the-badge"></a>
   <a href="https://youtu.be/lgh_o7oj1Nw"><img alt="Watch the 81 second video" src="https://img.shields.io/badge/Video-81_s-c4302b?style=for-the-badge&logo=youtube&logoColor=white"></a>
   <a href="https://faberge-creative-dashboard.vercel.app/#view=connect"><img alt="Connect ChatGPT or Claude (MCP)" src="https://img.shields.io/badge/Connect_AI-MCP-6d28d9?style=for-the-badge&logo=modelcontextprotocol&logoColor=white"></a>
   <a href="docs/diagram.png"><img alt="Diagram" src="https://img.shields.io/badge/Diagram-How_it_works-0f172a?style=for-the-badge"></a>
@@ -20,13 +21,14 @@ A working tool that shows every Meta and Google Ads creative for Fabergé in one
 | Deliverable | Where |
 |---|---|
 | 🟢 **The tool (hosted)** | [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app), no login. Run it yourself: [Run it](#run-it) |
+| 🧭 **Guided tour (60 s)** | [faberge-creative-dashboard.vercel.app/#tour](https://faberge-creative-dashboard.vercel.app/#tour): seven steps over the real screens; also the **Take the tour** button in the top bar |
 | 🎬 **Video (81 s)** | [youtu.be/lgh_o7oj1Nw](https://youtu.be/lgh_o7oj1Nw) |
 | 🗺️ **Diagram** | [`docs/diagram.png`](docs/diagram.png) (also [below](#how-it-works)) |
 | 🤖 **How I worked with AI** | [`AI.md`](AI.md) |
 | 🚀 **What's next** | [`WHATS_NEXT.md`](WHATS_NEXT.md) (200 words) |
 | 💬 **Ask ChatGPT or Claude about the data** | Paste `https://faberge-creative-dashboard.vercel.app/mcp` into a custom connector; step by step on the [Connect AI page](https://faberge-creative-dashboard.vercel.app/#view=connect) |
 
-**Try in 2 minutes:** open the [Overview](https://faberge-creative-dashboard.vercel.app/#view=overview) → click a channel card to filter → open [Creatives](https://faberge-creative-dashboard.vercel.app/#view=creatives) and click any row → read the [Weekly report](https://faberge-creative-dashboard.vercel.app/#view=report) → compare models on [Attribution](https://faberge-creative-dashboard.vercel.app/#view=attribution) → connect your AI on [Connect AI](https://faberge-creative-dashboard.vercel.app/#view=connect).
+**Try in 2 minutes:** take the [guided tour](https://faberge-creative-dashboard.vercel.app/#tour), or open the [Overview](https://faberge-creative-dashboard.vercel.app/#view=overview) → click a channel card to filter → open [Creatives](https://faberge-creative-dashboard.vercel.app/#view=creatives) and click any row → read the [Weekly report](https://faberge-creative-dashboard.vercel.app/#view=report) → compare models on [Attribution](https://faberge-creative-dashboard.vercel.app/#view=attribution) → connect your AI on [Connect AI](https://faberge-creative-dashboard.vercel.app/#view=connect).
 
 ## Contents
 
