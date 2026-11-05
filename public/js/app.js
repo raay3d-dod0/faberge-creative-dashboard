@@ -158,7 +158,7 @@ function dl(key, cur, prev) {
   const c = change(key, cur, prev, ratioNow()); if (!c) return '';
   if (c.newly) return '<span class="d new">new</span>';
   const m = METRIC[key]; const good = m?.better ? (m.better === 'up' ? c.pct > 0 : c.pct < 0) : null;
-  const k = Math.abs(c.pct) < 0.005 ? 'flat' : good == null ? 'neutral' : good ? 'good' : 'bad';
+  const k = Math.abs(c.pct) < 0.005 ? 'flat' : good == null ? (c.pct > 0 ? 'good' : 'bad') : good ? 'good' : 'bad';
   return `<span class="d ${k}" data-tip="vs ${esc(cmpName())}: ${esc(fmtM(key, c.base))}${m?.kind === 'sum' && ratioNow() !== 1 ? ' (scaled to the same number of days)' : ''}">${c.pct > 0.005 ? '↑' : c.pct < -0.005 ? '↓' : ''}${fmtPct(c.pct).replace(/^[+−±]/, '')}</span>`;
 }
 const v$ = (key, v) => (isNA(v) ? `<span class="na" data-tip="${esc(v.na)}">–</span>` : fmtM(key, v));
