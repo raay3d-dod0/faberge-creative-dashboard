@@ -230,7 +230,7 @@ function head(title, sub) {
   const n = nFilters();
   return `<div class="greet"><div><h1>${title || `${greeting()}, Fabergé`}</h1><p>${sub || `${esc(periodName())} · ${esc(range(cur.start, cur.end))} · compared with the ${esc(cmpShort())} · ${esc(S.info.timezone)} · data through ${esc(dLong(S.info.dataThrough))}`}</p></div>
     <div class="ctl">
-      <label class="search">${I.search}<input id="q" placeholder="Search creative by name or ID" autocomplete="off" value="${esc(S.q)}"><kbd>/</kbd></label>
+      <label class="search">${I.search}<input id="q" placeholder="Search creatives by name, ID or campaign" autocomplete="off" value="${esc(S.q)}">${S.q ? '<button class="x" data-clear="q" title="Clear search">✕</button>' : '<kbd>/</kbd>'}</label>
       <span class="pill" data-pop="date">${I.cal}${dNum(cur.start)} – ${dNum(cur.end)}${I.down}${pop === 'date' ? popDate() : ''}</span>
       <span class="pill" data-pop="cmp">${I.cmp}<span class="k">vs</span>${esc(cmpName().replace(' (weekly avg)', ''))}${I.down}${pop === 'cmp' ? popCmp() : ''}</span>
       <span class="pill ${n ? 'set' : ''}" data-pop="filter">${I.filter}Filter${n ? `<span class="n">${n}</span>` : ''}${I.down}${pop === 'filter' ? filterPop() : ''}</span>

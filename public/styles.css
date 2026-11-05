@@ -45,15 +45,16 @@ button, input { font: inherit; color: inherit; } button { cursor: pointer; borde
 .greet { display: flex; align-items: flex-end; gap: 16px; margin: 4px 0 18px; flex-wrap: wrap; }
 .greet h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
 .greet p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; font-weight: 500; }
-.greet .ctl { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.greet .ctl { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end; }
 .pill { position: relative; height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: var(--shadow); font-weight: 500; font-size: 13px; white-space: nowrap; cursor: pointer; }
 .pill:hover { background: #f9fafb; } .pill svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
 .pill .k { color: var(--ink-3); font-weight: 500; } .pill.set { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .pill .n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--lime); color: #fff; font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
-.search { position: relative; height: 40px; min-width: 260px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: var(--shadow); }
+.search { position: relative; height: 40px; flex: 1 1 340px; max-width: 520px; min-width: 300px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; border-radius: 999px; background: #fff; box-shadow: var(--shadow); }
+.search .x { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); font-size: 13px; } .search .x:hover { background: var(--card-2); color: var(--ink); }
 .search:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .search svg { width: 16px; height: 16px; stroke: var(--ink-2); fill: none; stroke-width: 2; flex: none; }
-.search > input { flex: 1; border: 0; outline: none; background: none; min-width: 80px; } .search > input::placeholder { color: var(--ink-3); }
+.search > input { flex: 1; border: 0; outline: none; background: none; min-width: 160px; font-size: 13.5px; } .search > input::placeholder { color: var(--ink-3); }
 .search kbd { font: inherit; font-size: 11px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
 .btn { height: 40px; padding: 0 18px; border-radius: 999px; background: var(--card-2); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
 .btn:hover { background: #e8eaee; } .btn.lime { background: var(--lime); color: #fff; } .btn.lime:hover { background: var(--lime-dark); }
