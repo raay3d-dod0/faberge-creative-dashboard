@@ -4,7 +4,7 @@
 * **Claude Code** (Anthropic; models Claude Opus 5.5 and Claude Fable 5.1) in my terminal: read the sandbox APIs, wrote all the code and these documents, ran the checks, reviewed screens with headless-browser screenshots, and ran separate AI code and security reviews of its own work.
 * **Playwright with headless Chrome**: screenshots for review, PDF checks, and a small test host for the in-chat panel.
 * **GitHub and Vercel**: private repository, live site, hourly data refresh (GitHub Actions) and private Vercel Blob storage.
-* **For the video** (made in a separate Claude Code session): a scripted 4K screen take of the live site with Playwright in Chrome; **Recordly** for the cursor and export; a real screen recording of the **ChatGPT** desktop app using our MCP; motion graphics in HTML with **GSAP**; an **ElevenLabs** AI voice-over with English subtitles; **ffmpeg** to assemble; hosted unlisted on **YouTube**.
+* **Video**: Claude Code with Playwright (screen capture of the live site), Recordly (cursor and export), GSAP (motion graphics), ElevenLabs (AI voice-over, English subtitles), ffmpeg (editing); hosted on YouTube.
 * **Inside the tool, no AI makes the numbers or the advice.** Summaries, fatigue flags and next steps are fixed rules in code (`public/js/insights.js`). Two optional AI parts: a "Summarise with AI" button (off until a provider is chosen in Settings; it sends only that section's figures and labels the answer with the provider and model), and an MCP server so ChatGPT or Claude can answer from the same stored numbers.
 
 ## Where I decided
