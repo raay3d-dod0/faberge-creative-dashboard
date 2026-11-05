@@ -18,7 +18,7 @@ npm run verify            # (second terminal) checks the dashboard's totals agai
 
 Settings (in `.env` or as environment variables, or from the **Settings** page in the tool, which tests a new key against the API before saving it): `META_TOKEN`, `GOOGLE_TOKEN`, `GOOGLE_DEV_TOKEN`, `TW_KEY` (required); `META_ACCOUNT`, `GOOGLE_CUSTOMER`, `GOOGLE_MANAGER`, `TW_SHOP`, `GA4_PROPERTY`, `SANDBOX_BASE` (default `https://api.aimk.tech`), `PORT`, `REFRESH_MINUTES` (default 10). Keys stay on the server and are never sent to the browser.
 
-Optional AI summary: on the Settings page choose a provider (Anthropic Claude, OpenAI, Google Gemini, Mistral, Groq, OpenRouter, Azure OpenAI or local Ollama), add its key and switch it on; the Weekly report then offers an AI-written summary under the rule-based one, labelled as such. Environment names: `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_ENABLED`.
+Optional AI summary: on the Settings page choose a provider (Anthropic Claude, OpenAI, Google Gemini, Mistral, Groq, OpenRouter, Azure OpenAI or local Ollama), add its key and switch it on; a “Summarise with AI” button then appears on the Overview chart, the funnel-stage block, the funnel, the Creatives table, the cross-channel attribution block, each creative's panel and the Weekly report. Each call sends only that section's figures and the text is shown labelled with the provider and model, with a Hide link. Environment names: `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_ENABLED`.
 
 Deploy: the same code runs as one Vercel function (`api/index.js`, `vercel.json`) with the settings above as environment variables.
 
