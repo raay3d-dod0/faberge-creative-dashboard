@@ -1,12 +1,86 @@
-# Fabergé · Live creative dashboard  — **Sandbox data**
+<a href="https://faberge-creative-dashboard.vercel.app"><img src="docs/banner.png" alt="Fabergé live creative dashboard (Sandbox data)" width="100%"></a>
+
+<p align="center">
+  <a href="https://faberge-creative-dashboard.vercel.app"><img alt="Open the live dashboard" src="https://img.shields.io/badge/Live_dashboard-Open-2b4a7e?style=for-the-badge&logo=vercel&logoColor=white"></a>
+  <a href="https://youtu.be/lgh_o7oj1Nw"><img alt="Watch the 81 second video" src="https://img.shields.io/badge/Video-81_s-c4302b?style=for-the-badge&logo=youtube&logoColor=white"></a>
+  <a href="https://faberge-creative-dashboard.vercel.app/#view=connect"><img alt="Connect ChatGPT or Claude (MCP)" src="https://img.shields.io/badge/Connect_AI-MCP-6d28d9?style=for-the-badge&logo=modelcontextprotocol&logoColor=white"></a>
+  <a href="docs/diagram.png"><img alt="Diagram" src="https://img.shields.io/badge/Diagram-How_it_works-0f172a?style=for-the-badge"></a>
+</p>
+
+<p align="center"><b>Sandbox data</b> · AI Marketing Kombat Season 1 final · Node 20, no build step, no dependencies</p>
 
 > **Sandbox data.** Every number in this tool comes from the AI Marketing Kombat sandbox: synthetic data generated for the final, not real Fabergé results. Every preview is a placeholder.
 
+# Fabergé · Live creative dashboard
+
 A working tool that shows every Meta and Google Ads creative for Fabergé in one place, with its numbers from **Meta, Google Ads, Triple Whale and GA4**. It reads the four APIs once an hour, **stores the result**, and serves every page and AI chat from that stored copy, so the next week (and new ads or campaigns) appears on its own, with no code changes.
 
-**Live link:** [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app) · **Video (81 s):** [youtu.be/lgh_o7oj1Nw](https://youtu.be/lgh_o7oj1Nw) · **Diagram:** [`docs/diagram.png`](docs/diagram.png) · **How we worked with AI:** [`AI.md`](AI.md) · **What's next:** [`WHATS_NEXT.md`](WHATS_NEXT.md)
+## For the judges
+
+| Deliverable | Where |
+|---|---|
+| 🟢 **The tool (hosted)** | [faberge-creative-dashboard.vercel.app](https://faberge-creative-dashboard.vercel.app), no login. Run it yourself: [Run it](#run-it) |
+| 🎬 **Video (81 s)** | [youtu.be/lgh_o7oj1Nw](https://youtu.be/lgh_o7oj1Nw) |
+| 🗺️ **Diagram** | [`docs/diagram.png`](docs/diagram.png) (also [below](#how-it-works)) |
+| 🤖 **How I worked with AI** | [`AI.md`](AI.md) |
+| 🚀 **What's next** | [`WHATS_NEXT.md`](WHATS_NEXT.md) (200 words) |
+| 💬 **Ask ChatGPT or Claude about the data** | Paste `https://faberge-creative-dashboard.vercel.app/mcp` into a custom connector; step by step on the [Connect AI page](https://faberge-creative-dashboard.vercel.app/#view=connect) |
+
+**Try in 2 minutes:** open the [Overview](https://faberge-creative-dashboard.vercel.app/#view=overview) → click a channel card to filter → open [Creatives](https://faberge-creative-dashboard.vercel.app/#view=creatives) and click any row → read the [Weekly report](https://faberge-creative-dashboard.vercel.app/#view=report) → compare models on [Attribution](https://faberge-creative-dashboard.vercel.app/#view=attribution) → connect your AI on [Connect AI](https://faberge-creative-dashboard.vercel.app/#view=connect).
+
+## Contents
+
+1. [How it works](#how-it-works)
+2. [Screens](#screens)
+3. [What a marketer can do](#what-a-marketer-can-do) (the brief, need by need)
+4. [Why the data is stored](#why-the-data-is-stored)
+5. [Run it](#run-it)
+6. [Ask Claude or ChatGPT about the data (MCP)](#ask-claude-or-chatgpt-about-the-data-mcp)
+7. [Host it on Vercel](#host-it-on-vercel)
+8. [How the numbers are built and checked](#how-the-numbers-are-built-and-checked)
+9. [Files](#files)
+
+## How it works
 
 [![How it works: four data sources, read once an hour and saved, worked out by rules, and read by the dashboard and by ChatGPT or Claude through MCP (Sandbox data)](docs/diagram.png)](docs/diagram.png)
+
+<p align="right"><a href="#contents">↑ contents</a></p>
+
+## Screens
+
+<table>
+<tr>
+<td width="50%"><a href="https://faberge-creative-dashboard.vercel.app/#view=overview"><img src="docs/screens/overview.png" alt="Overview (Sandbox data)"></a><br><b>Overview</b>: spend by channel, headline metrics, weekly chart, funnel, stage winners</td>
+<td width="50%"><a href="https://faberge-creative-dashboard.vercel.app/#view=creatives"><img src="docs/screens/creatives.png" alt="Creatives (Sandbox data)"></a><br><b>Creatives</b>: every ad and asset group on its own row, with its ID</td>
+</tr>
+<tr>
+<td><a href="https://faberge-creative-dashboard.vercel.app/#view=report"><img src="docs/screens/report.png" alt="Weekly report (Sandbox data)"></a><br><b>Weekly report</b>: 11 sections, print to PDF or CSV</td>
+<td><a href="https://faberge-creative-dashboard.vercel.app/#view=attribution"><img src="docs/screens/attribution.png" alt="Attribution (Sandbox data)"></a><br><b>Attribution</b>: platform vs Triple Whale vs GA4, five models side by side</td>
+</tr>
+<tr>
+<td colspan="2" align="center"><a href="https://faberge-creative-dashboard.vercel.app/#view=connect"><img src="docs/screens/connect.png" alt="Connect AI (Sandbox data)" width="70%"></a><br><b>Connect AI</b>: copy the MCP link, test it, step-by-step setup for ChatGPT, Claude, Claude Code and Codex</td>
+</tr>
+</table>
+
+<p align="right"><a href="#contents">↑ contents</a></p>
+
+## What a marketer can do
+
+Layout: a rounded app frame with an icon rail on the left and a pill menu on top (Overview, Creatives, Weekly report, Attribution, Data). Every page shares one control row: search by name or ID, date range (presets or any dates), comparison period, filters (channel, funnel stage, market, format, campaign, status) and the Triple Whale attribution model and window. The **Overview** shows total spend by channel, four headline metrics (click one to graph it), performance by week or by day where up to three metrics can be compared on two axes (totals as bars, rates as lines, with presets such as Impressions + CTR for fatigue or Spend + Revenue + ROAS), the impression-to-purchase funnel with step rates and the largest drop, the creatives table, and the top creatives with their previews. **Creatives** is the full table with tabs for campaigns, channels, funnel stages, markets and formats, column sets, grouping and CSV export. Click any creative for its insights panel: performance by week, the preview and copy, every metric, and the same creative as seen by the platform, Triple Whale and GA4. The bell lists creatives that need attention (fatigue, spend with no orders).
+
+
+| Need (from the brief) | Where |
+|---|---|
+| See every Meta and Google creative on its own: name, **ID**, channel, campaign, format, preview | **Creatives** tab (table or gallery). One row per Meta ad, Google ad, or Performance Max asset group. Never merged; same names are flagged and the ID is always shown. Click a row for the full preview, copy, IDs and trend. |
+| Pick any period, from one week to all data, and compare with another period | **Date** pill (last week, any single week, last 2/4/8 weeks, all data, custom dates) and **Compare** pill (previous 4 weeks, previous period of the same length, any custom dates such as the same week last month, or none). Every number shows its change against the comparison; when the two periods differ in length, comparison sums are scaled to the period's length, and rates (CTR, ROAS) are compared as they are. The weekly chart highlights the selected weeks. |
+| Filter and compare by channel, campaign and funnel stage | Channel chips (Meta, Performance Max, Demand Gen, Shopping, YouTube, Search), stage chips (Awareness / Consideration / Conversion), campaign, market, format, status, search by name or ID. Group the table by campaign, channel, stage, market or format. |
+| Spend, impressions, clicks, CTR, add to carts, purchases, revenue, Triple Whale ROAS — and say when data is missing | All columns, plus reach, frequency, CPM, CPC, landing page views, sessions, checkouts, cost per purchase, appointments and enquiries. Missing numbers show **n/a** with the reason on hover (for example "Google Ads does not report reach per ad"). |
+| Show the new week on Thursday without code changes | Dates, weeks, campaigns and ads are all read from the APIs. A scheduled refresh re-reads them every hour and saves the result; the open page picks up new data within a minute. |
+| Their weekly report | **Weekly report** tab: exact dates and time zone, summary, by platform / stage / market / campaign, an *Every creative* table (every creative on its own row, grouped by funnel stage, with preview, ID, format, product featured, share of the stage's spend and every metric in their request: spend, impressions, reach, frequency, CPM, clicks, CTR, CPC, sessions, landing page views, add to carts, checkouts, purchases, revenue, cost per purchase, TW ROAS, appointments, enquiries; prints on landscape pages), fatigue watch, suggested next steps, attribution check, limitations. Print to PDF or download CSV. |
+| Which creatives work, at which stage, where people drop off | **Funnel** tab (impression → click → session → add to cart → checkout → purchase, by channel, stage and format) and stage-aware rankings in the report. |
+| Triple Whale vs Meta and Google | **Attribution** tab. Choose any Triple Whale model and window. Cross-channel block: the same orders under First Click, Linear, Triple Attribution, Last Click and Total Impact side by side, credit-shift bars per model, and an opener / closer / balanced role per channel; says plainly when the models agree (single-touch orders) or the sample is too small. |
+
+<p align="right"><a href="#contents">↑ contents</a></p>
 
 ## Why the data is stored
 
@@ -18,6 +92,8 @@ The tool does not call the ad platforms every time someone opens a page or asks 
 * **Never half-loaded.** A refresh where Meta, Google Ads or Triple Whale did not answer is not saved; the last complete copy stays in use and the next run tries again.
 
 Where it lives: a private Vercel Blob store on the live site, refreshed hourly by a GitHub Actions job (Vercel's free plan only schedules daily jobs); a file in `.cache/` when run locally, refreshed hourly by `npm start` and shared by every local AI chat. Details under [Host it on Vercel](#host-it-on-vercel). It is a saved JSON copy rather than a SQL database; keeping years of history or many brands would be the next step (see What's next).
+
+<p align="right"><a href="#contents">↑ contents</a></p>
 
 ## Run it
 
@@ -36,21 +112,7 @@ Optional AI summary: on the Settings page choose a provider (Anthropic Claude, O
 
 Deploy: the same code runs as one Vercel function (`api/index.js`, `vercel.json`) with the settings above as environment variables.
 
-## What a marketer can do
-
-Layout: a rounded app frame with an icon rail on the left and a pill menu on top (Overview, Creatives, Weekly report, Attribution, Data). Every page shares one control row: search by name or ID, date range (presets or any dates), comparison period, filters (channel, funnel stage, market, format, campaign, status) and the Triple Whale attribution model and window. The **Overview** shows total spend by channel, four headline metrics (click one to graph it), performance by week or by day where up to three metrics can be compared on two axes (totals as bars, rates as lines, with presets such as Impressions + CTR for fatigue or Spend + Revenue + ROAS), the impression-to-purchase funnel with step rates and the largest drop, the creatives table, and the top creatives with their previews. **Creatives** is the full table with tabs for campaigns, channels, funnel stages, markets and formats, column sets, grouping and CSV export. Click any creative for its insights panel: performance by week, the preview and copy, every metric, and the same creative as seen by the platform, Triple Whale and GA4. The bell lists creatives that need attention (fatigue, spend with no orders).
-
-
-| Need (from the brief) | Where |
-|---|---|
-| See every Meta and Google creative on its own: name, **ID**, channel, campaign, format, preview | **Creatives** tab (table or gallery). One row per Meta ad, Google ad, or Performance Max asset group. Never merged; same names are flagged and the ID is always shown. Click a row for the full preview, copy, IDs and trend. |
-| Pick any period, from one week to all data, and compare with another period | **Date** pill (last week, any single week, last 2/4/8 weeks, all data, custom dates) and **Compare** pill (previous 4 weeks, previous period of the same length, any custom dates such as the same week last month, or none). Every number shows its change against the comparison; when the two periods differ in length, comparison sums are scaled to the period's length, and rates (CTR, ROAS) are compared as they are. The weekly chart highlights the selected weeks. |
-| Filter and compare by channel, campaign and funnel stage | Channel chips (Meta, Performance Max, Demand Gen, Shopping, YouTube, Search), stage chips (Awareness / Consideration / Conversion), campaign, market, format, status, search by name or ID. Group the table by campaign, channel, stage, market or format. |
-| Spend, impressions, clicks, CTR, add to carts, purchases, revenue, Triple Whale ROAS — and say when data is missing | All columns, plus reach, frequency, CPM, CPC, landing page views, sessions, checkouts, cost per purchase, appointments and enquiries. Missing numbers show **n/a** with the reason on hover (for example "Google Ads does not report reach per ad"). |
-| Show the new week on Thursday without code changes | Dates, weeks, campaigns and ads are all read from the APIs. A scheduled refresh re-reads them every hour and saves the result; the open page picks up new data within a minute. |
-| Their weekly report | **Weekly report** tab: exact dates and time zone, summary, by platform / stage / market / campaign, an *Every creative* table (every creative on its own row, grouped by funnel stage, with preview, ID, format, product featured, share of the stage's spend and every metric in their request: spend, impressions, reach, frequency, CPM, clicks, CTR, CPC, sessions, landing page views, add to carts, checkouts, purchases, revenue, cost per purchase, TW ROAS, appointments, enquiries; prints on landscape pages), fatigue watch, suggested next steps, attribution check, limitations. Print to PDF or download CSV. |
-| Which creatives work, at which stage, where people drop off | **Funnel** tab (impression → click → session → add to cart → checkout → purchase, by channel, stage and format) and stage-aware rankings in the report. |
-| Triple Whale vs Meta and Google | **Attribution** tab. Choose any Triple Whale model and window. Cross-channel block: the same orders under First Click, Linear, Triple Attribution, Last Click and Total Impact side by side, credit-shift bars per model, and an opener / closer / balanced role per channel; says plainly when the models agree (single-touch orders) or the sample is too small. |
+<p align="right"><a href="#contents">↑ contents</a></p>
 
 ## Ask Claude or ChatGPT about the data (MCP)
 
@@ -62,7 +124,15 @@ The repo includes a local MCP server, so Claude can answer questions such as "wh
 { "mcpServers": { "faberge-dashboard": { "command": "node", "args": ["/full/path/to/faberge-creative-dashboard/mcp/stdio.js"] } } }
 ```
 
-Ten read-only tools: `get_data_status`, `get_performance_summary`, `list_creatives`, `get_creative`, `get_funnel`, `get_stage_winners`, `get_group_performance`, `compare_attribution_models`, `get_weekly_report`, and `show_panel` (see below). Each takes the same period, comparison, site source, attribution model and filters as the dashboard, and every answer carries the Sandbox data label. **Interactive panel, only when wanted (MCP Apps).** The nine data tools return data and the AI answers in text. A tenth tool, `show_panel`, opens an interactive panel in the chat, and the AI calls it only when the user asks to see something ("show me", "open it") or a visual is clearly easier than text. The panel shows just what was being discussed: a ranked list titled after the question (e.g. "Top 5 creatives by TW ROAS"), one creative with its weekly chart and three-source table, the attribution slope chart, the funnel, stage winners, groups, a summary or the full weekly report. Inside it, clicks change the period, sort, regroup or open a creative (the panel calls the data tools through the host); "Ask about this creative" posts a follow-up question into the chat; "Open dashboard" jumps to the same view on the live site. For best-of questions the list only ranks creatives with ≥100 clicks and ≥£100 spend and leaves out those with nothing on the chosen measure, saying how many. The panel is one self-contained page (`mcp/app.html`) with the dashboard's chart code and logos inlined; hosts without MCP Apps just show text. They call the same code as the screens (`src/report.js`, `public/js/metrics.js`, `public/js/insights.js`), so Claude and the dashboard cannot disagree. `npm run mcp:check` starts the server, speaks MCP to it, calls every tool, checks the interactive view resource and compares the answers with the dashboard (45 checks). The tools are separate from the transport (`mcp/tools.js`), and the same tools are served over HTTP at `/mcp` when the dashboard is hosted (see below).
+Ten read-only tools: `get_data_status`, `get_performance_summary`, `list_creatives`, `get_creative`, `get_funnel`, `get_stage_winners`, `get_group_performance`, `compare_attribution_models`, `get_weekly_report`, and `show_panel` (see below). Each takes the same period, comparison, site source, attribution model and filters as the dashboard, and every answer carries the Sandbox data label.
+
+**Interactive panel, only when wanted (MCP Apps).** The nine data tools return data and the AI answers in text. A tenth tool, `show_panel`, opens an interactive panel in the chat, and the AI calls it only when the user asks to see something ("show me", "open it") or a visual is clearly easier than text. The panel shows just what was being discussed: a ranked list titled after the question (e.g. "Top 5 creatives by TW ROAS"), one creative with its weekly chart and three-source table, the attribution slope chart, the funnel, stage winners, groups, a summary or the full weekly report. Inside it, clicks change the period, sort, regroup or open a creative (the panel calls the data tools through the host); "Ask about this creative" posts a follow-up question into the chat; "Open dashboard" jumps to the same view on the live site.
+
+For best-of questions the list only ranks creatives with ≥100 clicks and ≥£100 spend and leaves out those with nothing on the chosen measure, saying how many. The panel is one self-contained page (`mcp/app.html`) with the dashboard's chart code and logos inlined; hosts without MCP Apps just show text. They call the same code as the screens (`src/report.js`, `public/js/metrics.js`, `public/js/insights.js`), so Claude and the dashboard cannot disagree.
+
+`npm run mcp:check` starts the server, speaks MCP to it, calls every tool, checks the interactive view resource and compares the answers with the dashboard (45 checks). The tools are separate from the transport (`mcp/tools.js`), and the same tools are served over HTTP at `/mcp` when the dashboard is hosted (see below).
+
+<p align="right"><a href="#contents">↑ contents</a></p>
 
 ## Host it on Vercel
 
@@ -89,7 +159,9 @@ On Vercel the file system is read-only, so the Settings page shows the keys but 
 
 **MCP from a hosted deployment.** The same ten tools answer at `https://<your-deployment>/mcp`. Clients send `Authorization: Bearer <MCP_TOKEN>`; for connector screens that only take a URL (Claude and ChatGPT custom connectors), use `https://<your-deployment>/mcp/<MCP_TOKEN>` and keep that URL private. It speaks Streamable HTTP with JSON responses and no sessions, so it works on serverless.
 
-## How the numbers are built
+<p align="right"><a href="#contents">↑ contents</a></p>
+
+## How the numbers are built and checked
 
 * **Meta Marketing API**: ads with their creatives (all statuses, including archived and deleted), daily ad insights with actions, custom conversions (appointments, enquiries). Reach and frequency are asked from Meta for the exact period, because they can't be added up across days or ads.
 * **Google Ads API (GAQL)**: ads (Search, Shopping, YouTube, Demand Gen) and Performance Max asset groups, daily metrics, conversions per conversion action category, assets for previews, shopping products, locations.
@@ -98,6 +170,8 @@ On Vercel the file system is read-only, so the Settings page shows the keys but 
 * "Data through" = the day before the ad account's today, in the account's time zone (Europe/London). Weeks run Monday to Sunday.
 
 `npm run verify` (39 account-level checks) and `npm run verify:deep` (159 checks: every channel, every Triple Whale attribution model, funnel steps, GA4 ceilings, the daily and weekly endpoints, comparison periods, Meta reach per ad) compares the dashboard with fresh API totals for the latest week, the 4 weeks before it, and all data. Spend, impressions and clicks (Meta account level, Google customer level), Meta reach and add to carts for the top ad, Google add to carts, Triple Whale spend, revenue and orders all match to the penny (39/39 checks).
+
+<p align="right"><a href="#contents">↑ contents</a></p>
 
 ## Files
 
@@ -113,3 +187,5 @@ public/        the dashboard (plain HTML, CSS and JavaScript modules; no build s
 scripts/verify.js · verify-deep.js  check the dashboard against the APIs
 mcp/tools.js   the MCP tools     mcp/protocol.js  MCP messages     mcp/stdio.js  local MCP server     mcp/app.html · ui.js  interactive view (MCP Apps)     scripts/mcp-check.js  checks it
 ```
+
+<p align="right"><a href="#contents">↑ contents</a></p>
