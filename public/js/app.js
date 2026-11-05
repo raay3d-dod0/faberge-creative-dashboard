@@ -455,9 +455,18 @@ function levelTable(list, limit) {
   const gm = new Map(); for (const c of list) { const g = kf(c); if (!gm.has(g)) gm.set(g, []); gm.get(g).push(c); }
   const gs = [...gm.entries()].map(([g, cs]) => ({ g, cs, v: tot(cs), pv: tot(cs, 'compare') || {} })).sort((a, b) => b.v.spend - a.v.spend).slice(0, limit || Infinity);
   const name = LEVELS.find((l) => l[0] === S.level)[1].replace(/s$/, '');
-  return `${tb}<div class="tw"><table class="t"><thead><tr><th class="l">${name}</th><th>Creatives</th>${S.level === 'campaigns' ? '<th data-tip="Daily budget set on the campaign">Budget / day</th>' : ''}${cols.map(th).join('')}</tr></thead>
-    <tbody>${gs.map((x) => `<tr data-drill="${esc(x.g)}" data-tip="Show this ${name.toLowerCase()}'s creatives"><td class="l"><div class="nm" style="min-width:220px"><div><div class="n" style="display:flex;align-items:center;gap:8px">${S.level === 'channels' ? chDot(x.g) : S.level === 'campaigns' ? chDot(x.cs[0].channel) : ''}<span style="overflow:hidden;text-overflow:ellipsis">${esc(x.g)}</span></div>${S.level === 'campaigns' ? `<div class="i">${esc(x.cs[0].channel)} · ID ${esc(x.cs[0].campaignId)}</div>` : ''}</div></div></td><td>${x.cs.length}</td>${S.level === 'campaigns' ? `<td>${x.cs[0].budget ? fmt(x.cs[0].budget, 'money') : '–'}</td>` : ''}${cols.map((key) => td(key, x.v[key], x.pv[key])).join('')}</tr>`).join('')}</tbody>
-    <tfoot><tr><td class="tt">Totals <span>${gs.length} rows</span></td><td>${list.length}</td>${S.level === 'campaigns' ? '<td></td>' : ''}${cols.map((key) => `<td>${v$(key, T[key])}</td>`).join('')}</tr></tfoot></table></div>`;
+  const maxSpend = Math.max(...gs.map((x) => x.v.spend), 0) || 1;
+  const rowLogo = (x) => (S.level === 'channels' ? chDot(x.g) : S.level === 'campaigns' ? chDot(x.cs[0].channel) : '');
+  return `${tb}<div class="tw"><table class="t grp-t"><thead><tr><th class="l">${name}</th><th class="l" data-tip="Spend per week, last 8 weeks; blue = selected period">8-week trend</th>${S.level === 'campaigns' ? '<th data-tip="Daily budget set on the campaign">Budget / day</th>' : ''}${cols.map(th).join('')}<th></th></tr></thead>
+    <tbody>${gs.map((x) => `<tr data-drill="${esc(x.g)}" data-tip="Show this ${name.toLowerCase()}'s creatives"><td class="l"><div class="gname">${rowLogo(x)}<div><div class="n" title="${esc(x.g)}">${esc(x.g)}</div><div class="i">${x.cs.length} creative${x.cs.length === 1 ? '' : 's'} · ${x.cs.filter(isLive).length} active${S.level === 'campaigns' ? ` · ${esc(x.cs[0].channel)}` : ''} · ${fmt(T.spend ? x.v.spend / T.spend : 0, 'pct0')} of spend</div><div class="share"><span style="width:${(x.v.spend / maxSpend) * 100}%"></span></div></div></div></td><td class="l">${trendCell(x.cs)}</td>${S.level === 'campaigns' ? `<td>${x.cs[0].budget ? fmt(x.cs[0].budget, 'money') : '–'}</td>` : ''}${cols.map((key) => td(key, x.v[key], x.pv[key])).join('')}<td class="arrow">→</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td class="tt">Totals <span>${gs.length} rows · ${list.length} creatives</span></td><td></td>${S.level === 'campaigns' ? '<td></td>' : ''}${cols.map((key) => `<td>${v$(key, T[key])}${isNA(T[key]) ? '' : `<span class="sub">${dl(key, T[key], TP[key])}</span>`}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
+}
+/** 8-week trend of a metric for a set of creatives, as tiny bars; selected weeks in blue. */
+function trendCell(cs, key = 'spend') {
+  const wk = S.weekly?.series || {}; const weeks = S.info.weeks.slice(-8);
+  const vals = weeks.map((w) => { let a = 0; for (const c of cs) { const p = (wk[c.key] || []).find((x) => x.w === w.start); if (p) a += p[key] || 0; } return a; });
+  const max = Math.max(...vals, 0) || 1; const W = 88; const H = 22; const bw = W / weeks.length;
+  return `<svg class="trend" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${vals.map((v, i) => { const h = Math.max(v ? 2 : 1, (v / max) * (H - 2)); const hi = weeks[i].start >= S.start && weeks[i].end <= S.end; return `<rect x="${i * bw + 1.5}" y="${H - h}" width="${bw - 3}" height="${h}" rx="1.5" fill="${hi ? 'var(--lime)' : '#cbd5e1'}"><title>Week of ${dShort(weeks[i].start)}: ${fmtM(key, v)}</title></rect>`; }).join('')}</svg>`;
 }
 function sv(c, k) { if (k === 'name') return c.name.toLowerCase(); const v = vals(c)[k]; return v == null || isNA(v) ? -Infinity : v; }
 function pager(list) {

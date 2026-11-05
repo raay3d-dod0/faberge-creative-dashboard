@@ -439,3 +439,15 @@ body { letter-spacing: -.01em; }
 .cr { border-radius: 8px; } .prev, .tp .img { border-radius: 12px; }
 .toggle { background: rgba(120,120,128,.32); } .toggle.on { background: #34c759; }
 .rail a.on { background: var(--blue-ios); } .nav a.on { background: var(--ink); }
+
+/* grouped tables */
+.gname { display: flex; align-items: center; gap: 10px; min-width: 260px; max-width: 420px; }
+.gname > div { min-width: 0; flex: 1; }
+.gname .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gname .i { font-size: 11.5px; font-weight: 500; color: var(--ink-2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gname .share { height: 4px; border-radius: 999px; background: #e2e8f0; margin-top: 6px; overflow: hidden; }
+.gname .share span { display: block; height: 100%; background: var(--lime); border-radius: 999px; min-width: 3px; }
+.trend { display: block; }
+.t td.arrow { width: 1%; color: var(--ink-3); font-weight: 600; opacity: 0; transition: opacity .15s; }
+.t tbody tr:hover td.arrow { opacity: 1; }
+.grp-t td { padding-top: 11px; padding-bottom: 11px; }
