@@ -1,0 +1,36 @@
+// Records the 90-second walkthrough with Playwright (headless Chrome), writes subtitles as SRT with timestamps.
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+const out = process.argv[2] || 'video';
+fs.mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+const ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, recordVideo: { dir: out, size: { width: 1600, height: 900 } } });
+const p = await ctx.newPage();
+const t0 = Date.now(); const subs = []; let cur = null;
+const say = async (text) => { const t = Date.now() - t0; if (cur) subs.push({ ...cur, end: t }); cur = { start: t, text };
+  await p.evaluate((txt) => { let c = document.getElementById('__cap'); if (!c) { c = document.createElement('div'); c.id = '__cap'; c.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:1100px;background:rgba(15,20,17,.88);color:#fff;font:600 20px/1.35 Manrope,Inter,sans-serif;padding:12px 20px;border-radius:14px;z-index:9999;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25)'; document.body.appendChild(c); } c.textContent = txt; c.style.display = txt ? '' : 'none'; }, text).catch(() => {}); };
+const wait = (ms) => p.waitForTimeout(ms);
+const srt = (ms) => { const z = (n, w = 2) => String(n).padStart(w, '0'); return `${z(Math.floor(ms / 3600000))}:${z(Math.floor(ms / 60000) % 60)}:${z(Math.floor(ms / 1000) % 60)},${z(ms % 1000, 3)}`; };
+const move = async (sel) => { const el = await p.$(sel); if (!el) return; const bb = await el.boundingBox(); if (bb) await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 20 }); };
+
+await p.goto('http://localhost:3000/', { waitUntil: 'networkidle' }); await wait(1500);
+await say('Fabergé creative dashboard. Sandbox data: synthetic, not real results.'); await wait(3500);
+await say('Every number comes live from Meta, Google Ads, Triple Whale and GA4. Last complete week, compared with the 4 weeks before.'); await wait(5000);
+await say('Spend by channel: Meta, Performance Max, Demand Gen, Shopping, YouTube. Click one to filter.'); await move('[data-setdim="channels"][data-val="Meta"]'); await wait(2500); await p.click('[data-setdim="channels"][data-val="Meta"]'); await wait(3000); await p.click('[data-setdim="channels"][data-val="Meta"]'); await wait(1500);
+await say('Pick a headline metric and the weekly chart follows.'); await p.click('[data-chart="ctr"]'); await wait(3500);
+await say('Mix metrics: Impressions up while CTR falls is the fatigue signature. Totals as bars, rates as lines.'); await p.click('[data-pop="mix"]'); await wait(1500); await p.click('[data-preset="impressions~ctr"]'); await wait(1200); await p.click('[data-popclose]'); await wait(3500);
+await say('Switch to days inside the selected week.'); await p.click('[data-gran="day"]'); await wait(3500); await p.click('[data-gran="week"]'); await p.click('[data-chart="spend"]'); await wait(800);
+await say('Impression to purchase: step rates, the largest drop, and revenue against spend.'); await p.evaluate(() => window.scrollTo({ top: 760, behavior: 'smooth' })); await wait(5000);
+await say('Every creative on its own row: name and ID, never merged. Fatigue and no-orders flags come from fixed rules.'); await wait(5000);
+await say('Top creatives are the ads themselves, with spend, CTR, add to carts and ROAS.'); await p.evaluate(() => window.scrollTo({ top: 1420, behavior: 'smooth' })); await wait(5000);
+await say('Open any creative: performance by week, the preview and copy, every metric, and the same ad seen by the platform, Triple Whale and GA4.'); await p.click('.tp'); await wait(5000); await p.evaluate(() => document.querySelector('.p-b').scrollTo({ top: 600, behavior: 'smooth' })); await wait(3500); await p.keyboard.press('Escape'); await wait(800);
+await say('Find any creative by name or ID, pick any period, change the comparison, filter by channel, funnel stage or campaign.'); await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' })); await wait(800); await p.click('[data-pop="date"]'); await wait(2500); await p.click('[data-period="w4"]'); await wait(3000); await p.click('[data-pop="filter"]'); await wait(2500); await p.keyboard.press('Escape'); await wait(800);
+await say('Where the sandbox has no data, the tool says so and why.'); await move('.na'); await wait(3000);
+await say("The weekly report answers Fabergé's request: summary, funnel, breakdowns, recommendations linked to the numbers, limits."); await p.click('[data-view="report"]'); await wait(4000); await p.evaluate(() => window.scrollTo({ top: 900, behavior: 'smooth' })); await wait(4000);
+await say('Attribution: Triple Whale against what Meta and Google report, model and window stated.'); await p.click('[data-view="attribution"]'); await wait(4500);
+await say('The new week appears by itself. The code reads the APIs every 10 minutes and nothing is hard-coded. Sandbox data.'); await p.click('[data-view="overview"]'); await wait(3500);
+await say(''); 
+const vid = p.video(); await ctx.close(); await b.close();
+const path = await vid.path();
+fs.writeFileSync(`${out}/subs.srt`, subs.filter((s) => s.text).map((s, i) => `${i + 1}\n${srt(s.start)} --> ${srt(s.end)}\n${s.text}\n`).join('\n'));
+console.log(JSON.stringify({ video: path, seconds: Math.round((Date.now() - t0) / 1000) }));
