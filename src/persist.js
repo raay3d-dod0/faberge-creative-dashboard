@@ -10,6 +10,7 @@ import { config } from './config.js';
 
 const MAIN = 'faberge/snapshot.json';
 const LOCK = 'faberge/refresh-lock.json';
+const LAST = 'faberge/last-refresh-attempt.json';
 const extrasName = (builtAt) => `faberge/extras-${String(builtAt).replace(/[^0-9TZ]/g, '')}.json`;
 
 // Maps survive JSON as { __m: [[k, v], ...] }.
@@ -93,13 +94,26 @@ export function saveExtrasSoon(snap) {
 }
 
 // ------------------------------------------------------------------ one refresh at a time
-/** Runs fn only if no other copy is refreshing (lock expires after 4 minutes in case a refresh dies). */
+/** Runs fn only if no other copy is refreshing. The lock lasts longer than the longest refresh (Vercel stops a function after 5 minutes), and only the copy that took it removes it. */
+const LOCK_MS = 7 * 60 * 1000;
 export async function withRefreshLock(fn) {
   if (!backend) return { result: await fn() };
   const now = Date.now();
   const cur = await (backend === blobBackend ? backend.read(LOCK, { fresh: true }) : backend.read(LOCK)).catch(() => null);
   if (cur) { try { const l = JSON.parse(cur.text); if (l.until > now) return { locked: true, by: l.by, since: l.since }; } catch { /* broken lock: take it */ } }
   const me = `${process.env.VERCEL ? 'vercel' : 'local'}:${process.pid}:${Math.random().toString(36).slice(2, 8)}`;
-  await backend.write(LOCK, JSON.stringify({ by: me, since: new Date(now).toISOString(), until: now + 4 * 60 * 1000 }));
-  try { return { result: await fn() }; } finally { await backend.remove(LOCK); }
+  await backend.write(LOCK, JSON.stringify({ by: me, since: new Date(now).toISOString(), until: now + LOCK_MS }));
+  await backend.write(LAST, JSON.stringify({ at: new Date(now).toISOString(), by: me }));
+  try { return { result: await fn() }; } finally {
+    const held = await (backend === blobBackend ? backend.read(LOCK, { fresh: true }) : backend.read(LOCK)).catch(() => null);
+    let mine = false; try { mine = !!held && JSON.parse(held.text).by === me; } catch { /* unreadable: leave it to expire */ }
+    if (mine) await backend.remove(LOCK);
+  }
+}
+
+/** When any copy last started a refresh (shared, so the refresh button's limit counts failed attempts and every copy). */
+export async function lastAttemptAt() {
+  if (!backend) return null;
+  const r = await (backend === blobBackend ? backend.read(LAST, { fresh: true }) : backend.read(LAST)).catch(() => null);
+  try { return r ? Date.parse(JSON.parse(r.text).at) : null; } catch { return null; }
 }

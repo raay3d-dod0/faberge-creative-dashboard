@@ -6,15 +6,39 @@ import { twToMap, DEFAULT_MODEL } from './store.js';
 import { addDays, daysBetween, completeWeeks } from './dates.js';
 import { saveExtrasSoon } from './persist.js';
 
-/** Lookups that only happen on request are kept with the snapshot (snap.extras) and saved, so each is fetched from the API once per refresh. */
+/**
+ * Lookups that only happen on request are kept with the snapshot (snap.extras) and saved, so each is fetched from
+ * the API once per refresh. The standard ones (precompute below) are always kept. Ad-hoc ones (a custom date range,
+ * another attribution model) are capped and have an hourly API budget, so odd requests cannot pile up stored data
+ * or call the APIs again and again.
+ */
 const inflight = new Map();
+const AD_HOC_KEEP = 80; const AD_HOC_PER_HOUR = 40;
+let budget = { from: Date.now(), used: 0 };
+const std = new WeakMap();
+function isStandard(snap, key) {
+  if (!std.has(snap)) std.set(snap, new Set(standardKeys(snap)));
+  return std.get(snap).has(key) || key.startsWith('tw|');
+}
 function cached(snap, key, fetcher) {
   if (!snap.extras) snap.extras = new Map();
   if (snap.extras.has(key)) return Promise.resolve(snap.extras.get(key));
   const k = `${snap.builtAt}|${key}`;
-  if (!inflight.has(k)) inflight.set(k, fetcher().then((v) => { snap.extras.set(key, v); saveExtrasSoon(snap); return v; }).finally(() => inflight.delete(k)));
+  if (inflight.has(k)) return inflight.get(k);
+  const standard = isStandard(snap, key);
+  if (!standard) {
+    if (Date.now() - budget.from > 3600000) budget = { from: Date.now(), used: 0 };
+    if (budget.used >= AD_HOC_PER_HOUR) return Promise.reject(Object.assign(new Error('Too many custom lookups this hour; try a standard period or wait a few minutes.'), { status: 429 }));
+    budget.used++;
+  }
+  inflight.set(k, fetcher().then((v) => {
+    snap.extras.set(key, v);
+    if (!standard) { const adHoc = [...snap.extras.keys()].filter((x) => !isStandard(snap, x)); for (const old of adHoc.slice(0, Math.max(0, adHoc.length - AD_HOC_KEEP))) snap.extras.delete(old); }
+    saveExtrasSoon(snap); return v;
+  }).finally(() => inflight.delete(k)));
   return inflight.get(k);
 }
+const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 
 export function sumRange(byDate, start, end) {
   const out = {};
@@ -41,6 +65,7 @@ export async function metaReach(snap, start, end) {
 }
 
 function clampRange(snap, start, end) {
+  for (const d of [start, end]) if (d && !(typeof d === 'string' && isDate(d))) throw Object.assign(new Error('Dates must be real dates written YYYY-MM-DD.'), { status: 400 });
   let s = start || snap.dataStart; let e = end || snap.dataThrough;
   if (s < snap.dataStart) s = snap.dataStart;
   if (e > snap.dataThrough) e = snap.dataThrough;
@@ -156,8 +181,9 @@ export async function attributionModels(snap, start, end, window = DEFAULT_MODEL
  * stored data: Meta reach for the standard periods and their comparisons, weekly reach, the latest week's breakdowns,
  * and the five Triple Whale attribution models. Failures are logged and left to be fetched on request.
  */
-export async function precompute(snap) {
-  const W = snap.weeks; if (!W.length) return { done: 0, failed: 0 };
+/** The periods every screen and tool asks for: latest week, last 2/4/8 weeks and all data, plus their comparison periods. */
+function standardRanges(snap) {
+  const W = snap.weeks; if (!W.length) return [];
   const last = W[W.length - 1]; const nW = (n) => ({ start: W[Math.max(0, W.length - n)].start, end: last.end });
   const ranges = new Map();
   const addRange = (p) => { const c = clampRange(snap, p.start, p.end); ranges.set(`${c.start}|${c.end}`, c); };
@@ -169,6 +195,18 @@ export async function precompute(snap) {
       if (c.end >= snap.dataStart && c.start <= c.end) addRange(c);
     }
   }
+  return [...ranges.values()];
+}
+function standardKeys(snap) {
+  const W = snap.weeks; if (!W.length) return [];
+  const last = W[W.length - 1];
+  return [...standardRanges(snap).map((r) => `reach|${r.start}|${r.end}`), `wreach|${W[0].start}|${last.end}`, `bd|${last.start}|${last.end}`];
+}
+
+export async function precompute(snap) {
+  const W = snap.weeks; if (!W.length) return { done: 0, failed: 0 };
+  const last = W[W.length - 1];
+  const ranges = new Map(standardRanges(snap).map((r) => [`${r.start}|${r.end}`, r]));
   const jobs = [
     ...[...ranges.values()].map((r) => () => metaReach(snap, r.start, r.end)),
     () => metaReachWeekly(snap, W[0].start, last.end),

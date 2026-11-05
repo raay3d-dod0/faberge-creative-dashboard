@@ -6,7 +6,7 @@ import path from 'node:path';
 import { config, missingKeys } from './config.js';
 import { buildSnapshot, DEFAULT_MODEL } from './store.js';
 import { periodNumbers, weekly, breakdowns, dailyTotals, attributionModels, precompute } from './report.js';
-import { loadStored, saveSnapshot, storedVersion, withRefreshLock, storageName } from './persist.js';
+import { loadStored, saveSnapshot, storedVersion, withRefreshLock, storageName, lastAttemptAt } from './persist.js';
 import { settingsView, saveConnection, testConnection, saveAi, summary as aiSummary, ai } from './settings.js';
 import crypto from 'node:crypto';
 const sameToken = (a, b) => { const x = Buffer.from(String(a || '')); const y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -142,9 +142,16 @@ export async function handler(req, res) {
       const model = q.model || DEFAULT_MODEL.model; const window = q.window || DEFAULT_MODEL.window;
       if (u.pathname === '/api/info') return send(res, 200, info(snap));
       if (u.pathname === '/api/refresh' && req.method === 'POST') {
-        // The refresh button: reads the APIs at most every 5 minutes; otherwise just reloads what is stored.
-        const age = snap ? Date.now() - new Date(snap.builtAt).getTime() : Infinity;
-        const r = age > 5 * 60 * 1000 ? await refreshAndStore({ reason: 'button' }) : (await reloadFromStore(true), { ok: true, skipped: 'refreshed less than 5 minutes ago' });
+        // The refresh button. Same gate as Settings (from the dashboard page on an allowed host, plus SETTINGS_TOKEN when
+        // one is set). It reads the APIs at most once every 5 minutes across all copies, counting failed attempts too;
+        // otherwise it just reloads what is stored.
+        const origin = req.headers.origin || (req.headers.referer ? new URL(req.headers.referer).origin : null);
+        const hostName = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
+        let originHost = ''; try { originHost = origin ? new URL(origin).host : ''; } catch { /* bad origin */ }
+        if (!origin || originHost !== req.headers.host || !allowedHosts().has(hostName)) return send(res, 403, { error: 'The refresh button only works from the dashboard page on an allowed host (localhost, or ALLOWED_HOSTS). The data refreshes itself every hour.' });
+        if (process.env.SETTINGS_TOKEN && !sameToken(req.headers['x-settings-token'], process.env.SETTINGS_TOKEN)) return send(res, 401, { error: 'Settings token required.' });
+        const last = Math.max(await lastAttemptAt() || 0, snap ? new Date(snap.builtAt).getTime() : 0, lastRefresh ? Date.parse(lastRefresh.at) : 0);
+        const r = Date.now() - last > 5 * 60 * 1000 ? await refreshAndStore({ reason: 'button' }) : (await reloadFromStore(true), { ok: true, skipped: 'a refresh ran less than 5 minutes ago' });
         return send(res, 200, { ...r, builtAt: snap?.builtAt, dataThrough: snap?.dataThrough, lastError });
       }
       if (u.pathname === '/api/numbers') {
@@ -195,7 +202,7 @@ export async function handler(req, res) {
     });
   } catch (e) {
     console.error(e);
-    send(res, 500, { error: String(e.message || e) });
+    send(res, e.status && e.status < 500 ? e.status : 500, { error: String(e.message || e) });
   }
 }
 
