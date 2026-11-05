@@ -427,7 +427,7 @@ function levelTable(list, limit) {
       <span class="sel" data-pop="src"><span class="k">Site numbers</span>${SOURCES[S.source].label}${I.down}${pop === 'src' ? `<div class="pop right">${Object.entries(SOURCES).map(([v, s]) => `<div class="mi ${S.source === v ? 'on' : ''}" data-src="${v}">${s.label}</div>`).join('')}<p>Sessions, add to carts, checkouts, purchases and revenue come from here. TW ROAS is always Triple Whale.</p></div>` : ''}</span>
       ${full && S.level === 'creatives' ? `<span class="sel" data-pop="group"><span class="k">Group</span>${{ none: 'None', campaign: 'Campaign', channel: 'Channel', stage: 'Funnel stage', format: 'Format' }[S.groupBy]}${I.down}${pop === 'group' ? `<div class="pop right">${[['none', 'None'], ['campaign', 'By campaign'], ['channel', 'By channel'], ['stage', 'By funnel stage'], ['format', 'By format']].map(([v, l]) => `<div class="mi ${S.groupBy === v ? 'on' : ''}" data-group="${v}">${l}</div>`).join('')}</div>` : ''}</span>` : ''}
       ${full ? `<span class="sel" data-pop="cols">${I.cols}${COLSET_NAMES[S.cols]}${I.down}${pop === 'cols' ? `<div class="pop right">${Object.entries(COLSET_NAMES).map(([v, l]) => `<div class="mi ${S.cols === v ? 'on' : ''}" data-cols="${v}">${l}<small>${COLSETS[v].length} columns</small></div>`).join('')}</div>` : ''}</span>` : ''}
-      <span class="sel ${S.showChange ? '' : 'off'}" data-toggle="change" data-tip="Show change against the comparison period"><span class="k">Show change</span><b class="knob"></b></span>
+      <span class="sel" data-toggle="change" data-tip="Show change against the comparison period"><span class="k">Show change</span><span class="switch ${S.showChange ? 'on' : ''}"><i></i></span></span>
     </div></div>`;
   const cols = full ? COLSETS[S.cols] : COMPACT;
   const th = (key) => `<th data-sort="${key}" data-tip="${esc(METRIC[key].def + (METRIC[key].src ? ` Source: ${SOURCES[S.source].label}.` : ''))}">${METRIC[key].label}${S.sort.key === key ? `<span class="ar">${S.sort.dir > 0 ? '↑' : '↓'}</span>` : ''}</th>`;
@@ -447,7 +447,7 @@ function levelTable(list, limit) {
       const gm = new Map(); for (const c of sorted) { const g = kf(c); if (!gm.has(g)) gm.set(g, []); gm.get(g).push(c); }
       for (const [g, cs] of [...gm.entries()].sort((a, b) => tot(b[1]).spend - tot(a[1]).spend)) { const gv = tot(cs); const gp = tot(cs, 'compare') || {}; body += `<tr class="grp"><td class="l" colspan="${full ? 3 : 2}">${esc(g)} <span class="muted" style="font-weight:400">· ${cs.length} creatives</span></td>${cols.map((key) => td(key, gv[key], gp[key])).join('')}<td></td></tr>${cs.map(row).join('')}`; }
     } else body = pageRows.map(row).join('');
-    return `${tb}<div class="tw"><table class="t"><thead><tr><th class="l">Status</th><th class="l" data-sort="name">Creative${S.sort.key === 'name' ? `<span class="ar">${S.sort.dir > 0 ? '↑' : '↓'}</span>` : ''}</th>${full ? '<th class="l">ID</th>' : ''}${cols.map(th).join('')}<th></th></tr></thead>
+    return `${tb}<div class="tw"><table class="t ${full ? 'full' : ''}"><thead><tr><th class="l">Status</th><th class="l" data-sort="name">Creative${S.sort.key === 'name' ? `<span class="ar">${S.sort.dir > 0 ? '↑' : '↓'}</span>` : ''}</th>${full ? '<th class="l">ID</th>' : ''}${cols.map(th).join('')}<th></th></tr></thead>
       <tbody>${body || `<tr><td colspan="${cols.length + (full ? 4 : 3)}" style="text-align:center;color:var(--ink-3);height:120px;cursor:default">No creatives match. Clear a filter or widen the dates.</td></tr>`}</tbody>
       <tfoot><tr><td class="tt" colspan="${full ? 3 : 2}">Totals <span>${list.length} creatives · each counted once</span></td>${cols.map((key) => `<td>${v$(key, T[key])}${isNA(T[key]) ? '' : `<span class="sub">${dl(key, T[key], TP[key])}</span>`}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
   }
@@ -466,7 +466,7 @@ function trendCell(cs, key = 'spend') {
   const wk = S.weekly?.series || {}; const weeks = S.info.weeks.slice(-8);
   const vals = weeks.map((w) => { let a = 0; for (const c of cs) { const p = (wk[c.key] || []).find((x) => x.w === w.start); if (p) a += p[key] || 0; } return a; });
   const max = Math.max(...vals, 0) || 1; const W = 88; const H = 22; const bw = W / weeks.length;
-  return `<svg class="trend" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${vals.map((v, i) => { const h = Math.max(v ? 2 : 1, (v / max) * (H - 2)); const hi = weeks[i].start >= S.start && weeks[i].end <= S.end; return `<rect x="${i * bw + 1.5}" y="${H - h}" width="${bw - 3}" height="${h}" rx="1.5" fill="${hi ? 'var(--lime)' : '#cbd5e1'}"><title>Week of ${dShort(weeks[i].start)}: ${fmtM(key, v)}</title></rect>`; }).join('')}</svg>`;
+  return `<svg class="trend" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${vals.map((v, i) => { const h = Math.max(v ? 2 : 1, (v / max) * (H - 2)); const hi = weeks[i].start >= S.start && weeks[i].end <= S.end; return `<rect x="${i * bw + 1.5}" y="${H - h}" width="${bw - 3}" height="${h}" rx="1.5" fill="${hi ? '#475569' : '#cbd5e1'}"><title>Week of ${dShort(weeks[i].start)}: ${fmtM(key, v)}</title></rect>`; }).join('')}</svg>`;
 }
 function sv(c, k) { if (k === 'name') return c.name.toLowerCase(); const v = vals(c)[k]; return v == null || isNA(v) ? -Infinity : v; }
 function pager(list) {
