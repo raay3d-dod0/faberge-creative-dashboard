@@ -236,7 +236,7 @@ function head(title, sub, noCtl = false) {
   const n = nFilters();
   const SRC = { 'meta.ads': 'Meta ads', 'meta.insights': 'Meta numbers', 'google.ads': 'Google ads', 'google.adDaily': 'Google ad numbers', 'google.assetGroups': 'Performance Max asset groups', 'google.assetGroupDaily': 'Performance Max numbers', 'tw.daily': 'Triple Whale' };
   const warn = S.info.incomplete?.length ? `<div class="banner warnb">${I.info}<div><b>Some numbers are missing.</b> ${esc(S.info.incomplete.map((k) => SRC[k] || k).join(', '))} did not answer on the last refresh (usually the API asking us to slow down), so those figures show as zero. The tool retries every minute; use ↻ to try now.</div></div>` : '';
-  return `${warn}<div class="greet"><div><h1>${title || `Hello, Fabergé`}</h1><p>${sub || `${esc(periodName())} · ${esc(range(cur.start, cur.end))} · ${S.cmp === 'none' ? 'no comparison' : `compared with the ${esc(cmpShort())}`} · ${esc(S.info.timezone)} · data through ${esc(dLong(S.info.dataThrough))}`}</p></div>
+  return `${warn}<div class="greet"><div>${PURPOSE[S.page] ? `<div class="purpose">${PURPOSE[S.page]}</div>` : ''}<h1>${title || `Hello, Fabergé`}</h1><p>${sub || `${esc(periodName())} · ${esc(range(cur.start, cur.end))} · ${S.cmp === 'none' ? 'no comparison' : `compared with the ${esc(cmpShort())}`} · ${esc(S.info.timezone)} · data through ${esc(dLong(S.info.dataThrough))}`}</p></div>
     ${noCtl ? '' : `<div class="ctl">
       <label class="search">${I.search}<input id="q" placeholder="Search creatives by name, ID or campaign" autocomplete="off" value="${esc(S.q)}">${S.q ? '<button class="x" data-clear="q" title="Clear search">✕</button>' : '<kbd>/</kbd>'}</label>
       <span class="pill" data-pop="date">${I.cal}${dNum(cur.start)} – ${dNum(cur.end)}${I.down}${pop === 'date' ? popDate() : ''}</span>
@@ -245,6 +245,24 @@ function head(title, sub, noCtl = false) {
       <span class="pill" data-pop="attr">${I.attr}<span class="k">TW</span>${esc(S.model)} · ${esc(wl[S.window] || S.window)}${I.down}${pop === 'attr' ? popAttr() : ''}</span>
     </div>`}</div>${noCtl ? '' : chips()}`;
 }
+// One plain line per page: what question it answers.
+const PURPOSE = {
+  overview: 'At a glance: what you spent, where, and what it brought in',
+  creatives: 'Find any ad and see if it is working',
+  report: 'The weekly report, ready to share or print',
+  attribution: 'Who gets credit for a sale: Meta and Google, or Triple Whale',
+  data: 'Where every number comes from and what it means',
+  connect: 'Ask ChatGPT or Claude about these numbers',
+};
+// Quick questions on the Overview: one click sets the page, period and sort that answer it.
+const QUICK = [
+  ['money', 'Where did the money go this week?', () => { S.period = 'latest'; S.cmp = 'prev4'; S.level = 'creatives'; S.sort = { key: 'spend', dir: -1 }; return 'creatives'; }],
+  ['channels', 'Which channel grew?', () => { S.period = 'latest'; S.cmp = 'prev4'; S.level = 'channels'; S.showChange = true; S.sort = { key: 'spend', dir: -1 }; return 'creatives'; }],
+  ['month', 'Last 4 weeks vs the 4 before', () => { S.period = 'w4'; S.cmp = 'prev'; return 'overview'; }],
+  ['attention', 'Which ads need attention?', () => { S.period = 'latest'; S.cmp = 'prev4'; return 'overview'; }],
+  ['report', "This week's report", () => { S.period = 'latest'; S.cmp = 'prev4'; return 'report'; }],
+];
+const quickRow = () => `<div class="quick"><span class="quick-k">Quick questions</span>${QUICK.map(([k, l]) => `<button class="qq" data-quick="${k}">${l}</button>`).join('')}</div>`;
 function popCmp() {
   const o = (v, l, s) => `<div class="mi ${S.cmp === v ? 'on' : ''}" data-cmp="${v}">${l}${s ? `<small>${s}</small>` : ''}</div>`;
   const i = S.info; const { cur } = resolve();
@@ -351,7 +369,7 @@ function renderOverview() {
   const ovFacts = { ...factsPeriod(), creatives: list.length, active: live, totals: factsTotals(t, pt, ['spend', 'impressions', 'clicks', 'ctr', 'atc', 'purchases', 'revenue', 'twRoas']), channels: chs.map((x) => ({ channel: x.ch, spend: roundv(x.t.spend), spendChangePct: chgPct('spend', x.t.spend, x.pt?.spend), ctr: roundv(x.t.ctr), ctrChangePct: chgPct('ctr', x.t.ctr, x.pt?.ctr), creatives: x.cs.length, active: x.cs.filter(isLive).length })), weeklySpend: weekVals.map(({ w, a }) => ({ week: w.start, spend: Math.round(a.spend), inPeriod: w.start >= S.start && w.end <= S.end })) };
   const stFacts = { ...factsPeriod(), rule: 'a creative needs ≥100 clicks and ≥£100 spend to be ranked; compare only within a stage', stages: stageWinners(items).map((b) => ({ stage: b.st, judgedOn: METRIC[b.key].label, betterWhen: STAGE_KPI[b.st].better === 'down' ? 'lower' : 'higher', creatives: b.all, ranked: b.n, spend: roundv(tot(list.filter((c) => c.stage === b.st)).spend), strongest: b.best ? { name: b.best.c.name, channel: b.best.c.channel, spend: roundv(b.best.v.spend), value: roundv(b.best.v[b.key]) } : null, weakest: b.worst ? { name: b.worst.c.name, channel: b.worst.c.channel, spend: roundv(b.worst.v.spend), value: roundv(b.worst.v[b.key]) } : null })) };
   const fnFacts = { ...factsPeriod(), creatives: list.length, funnel: fs.map((st, j) => ({ step: st.l, volume: roundv(st.v), stepRate: roundv(rate(fs, j)), stepRateComparison: fp ? roundv(rate(fp, j)) : null })), largestDrop: worst > 0 ? { from: fs[worst].from || fs[worst - 1].l, to: fs[worst].l, rate: roundv(rate(fs, worst)) } : null, spend: roundv(t.spend), orders: roundv(t.purchases), revenue: roundv(t.revenue), twRoas: roundv(t.twRoas) };
-  $('#app').innerHTML = `${head()}
+  $('#app').innerHTML = `${head()}${quickRow()}
     <section class="card"><div class="spendcard"><div><div class="ch"><h3>Total spend</h3><span class="right"><span class="sel" style="cursor:default">£ GBP</span></span></div>
         <div class="big">${fmtM('spend', t.spend)}</div><div>${dl('spend', t.spend, pt?.spend) || ''}<span class="muted small">${S.nums.compare ? ` vs ${esc(cmpShort())}${scaledNote() ? ` <span data-tip="${esc(scaledNote())}">*</span>` : ''}` : ''}</span></div><div class="muted small" style="margin-top:4px">${list.length} creatives ${statusWord()} · ${live} active now · ${esc(range(S.start, S.end))}</div>
         <div class="actions"><button class="btn lime" data-view="report">${I.doc} Weekly report</button><button class="btn" data-export="csv">${I.export} Export</button></div></div>
@@ -917,6 +935,7 @@ document.addEventListener('click', async (e) => {
   if ((x = d('[data-setdim]'))) { const cur = clean(x.dataset.setdim); S[x.dataset.setdim] = cur.size === 1 && cur.has(x.dataset.val) ? new Set() : new Set([x.dataset.val]); S.pageNo = 0; writeHash(); render(); return; }
   if ((x = d('[data-focus-q]'))) { $('#q')?.focus(); return; }
   if ((x = d('[data-pop]'))) { const id = x.dataset.pop; pop = pop === id ? null : id; if (id === 'date') { pick = null; calMonth = null; } render(); return; }
+  if ((x = d('[data-quick]'))) { const q = QUICK.find((z) => z[0] === x.dataset.quick); if (q) { S.page = q[2](); S.pageNo = 0; closePanel(); pop = q[0] === 'attention' ? 'alerts' : null; renderNav(); await reload(); window.scrollTo(0, 0); } return; }
   if (d('[data-resetview]')) { S.period = 'latest'; S.cmp = 'prev4'; S.model = S.info.defaultModel.model; S.window = S.info.defaultModel.window; pop = null; reload(); return; }
   if ((x = d('[data-view]'))) { go(x.dataset.view); return; }
   if ((x = d('[data-level]'))) { S.level = x.dataset.level; S.pageNo = 0; if (S.level !== 'creatives' && S.sort.key === 'name') S.sort = { key: 'spend', dir: -1 }; writeHash(); render(); return; }

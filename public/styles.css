@@ -651,3 +651,11 @@ ol.steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; col
 @media (max-width: 560px) { .tw-stops { grid-template-columns: repeat(2, 1fr); } .tw-body h2 { font-size: 20px; } .tw-f { flex-direction: column; align-items: stretch; gap: 4px; } .tw-go { flex: none; } }
 @media (prefers-reduced-motion: reduce) { .tour-welcome, .tw-card { animation: none; } }
 @media print { .tour-welcome { display: none !important; } }
+
+/* ---------------------------------------------------------------- page purpose + quick questions */
+.greet .purpose { font-size: 12.5px; font-weight: 600; color: var(--lime, #2b4a7e); margin-bottom: 4px; letter-spacing: .01em; }
+.quick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -6px 0 16px; }
+.quick-k { font-size: 12px; font-weight: 600; color: var(--ink-3); margin-right: 2px; }
+.qq { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.qq:hover { border-color: var(--ink-3); background: var(--card-2); }
+@media print { .quick, .greet .purpose { display: none !important; } }
