@@ -91,7 +91,7 @@ const cmpShort = () => (S.cmp === 'prev4' ? 'previous 4 weeks' : S.cmp === 'prev
 function periodName() { if (S.period === 'latest') return 'Last complete week'; if (S.period === 'all') return 'All data'; if (['w2', 'w4', 'w8'].includes(S.period)) return `Last ${S.period.slice(1)} weeks`; return 'Custom range'; }
 
 // ================================================================ URL state
-function writeHash() {
+function writeHash(push = false) {
   const p = new URLSearchParams();
   p.set('view', S.page); if (S.level !== 'creatives') p.set('lvl', S.level);
   p.set('p', S.period); if (S.period === 'custom') { p.set('s', S.start); p.set('e', S.end); }
@@ -99,7 +99,7 @@ function writeHash() {
   for (const [k, set] of [['ch', S.channels], ['st', S.stages], ['cp', S.campaigns], ['mk', S.markets], ['fm', S.formats]]) if (set.size) p.set(k, [...set].join('~'));
   if (S.status !== 'delivered') p.set('ss', S.status); if (S.q) p.set('q', S.q); if (S.source !== 'tw') p.set('src', S.source);
   if (S.model) p.set('m', S.model); if (S.window) p.set('w', S.window); if (S.chart !== 'spend') p.set('k', S.chart); if (S.open) p.set('open', S.open);
-  history.replaceState(null, '', `#${p}`);
+  const next = `#${p}`; if (push && location.hash !== next) history.pushState(null, '', next); else history.replaceState(null, '', next);
 }
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1)); const g = (k, d) => p.get(k) || d;
@@ -207,7 +207,8 @@ function renderNav() {
   $('#rail').innerHTML = `<div class="grp">${VIEWS.filter(([k]) => k !== 'settings').map(([k, l]) => `<a data-view="${k}" class="${S.page === k ? 'on' : ''}" data-tipr="${l}"><svg viewBox="0 0 24 24">${RAIL[k]}</svg></a>`).join('')}</div>
     <div class="grp"><a data-view="settings" class="${S.page === 'settings' ? 'on' : ''}" data-tipr="Settings"><svg viewBox="0 0 24 24">${RAIL.settings}</svg></a><a data-refresh data-tipr="Re-read the APIs"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M4 4v4h4M20 20v-4h-4"/></svg></a><a data-export="csv" data-tipr="Export CSV"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></svg></a></div>`;
 }
-function go(view) { S.page = view; S.pageNo = 0; pop = null; writeHash(); renderNav(); render(); window.scrollTo(0, 0); }
+function go(view) { S.page = view; S.pageNo = 0; pop = null; writeHash(S.page !== prevPage); prevPage = S.page; renderNav(); render(); window.scrollTo(0, 0); }
+let prevPage = null;
 const DIMS = [['channels', 'Channel'], ['stages', 'Funnel stage'], ['campaigns', 'Campaign'], ['markets', 'Market'], ['formats', 'Format']];
 function dimOptions(dim) {
   const cs = S.info.creatives;
@@ -262,7 +263,7 @@ const QUICK = [
   ['attention', 'Which ads need attention?', () => { S.period = 'latest'; S.cmp = 'prev4'; return 'overview'; }],
   ['report', "This week's report", () => { S.period = 'latest'; S.cmp = 'prev4'; return 'report'; }],
 ];
-const quickRow = () => `<div class="quick"><span class="quick-k">Quick questions</span>${QUICK.map(([k, l]) => `<button class="qq" data-quick="${k}">${l}</button>`).join('')}</div>`;
+const quickRow = () => `<div class="quick"><span class="quick-k"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Quick questions</span>${QUICK.map(([k, l]) => `<button class="qq" data-quick="${k}">${l}</button>`).join('')}</div>`;
 function popCmp() {
   const o = (v, l, s) => `<div class="mi ${S.cmp === v ? 'on' : ''}" data-cmp="${v}">${l}${s ? `<small>${s}</small>` : ''}</div>`;
   const i = S.info; const { cur } = resolve();
@@ -935,7 +936,7 @@ document.addEventListener('click', async (e) => {
   if ((x = d('[data-setdim]'))) { const cur = clean(x.dataset.setdim); S[x.dataset.setdim] = cur.size === 1 && cur.has(x.dataset.val) ? new Set() : new Set([x.dataset.val]); S.pageNo = 0; writeHash(); render(); return; }
   if ((x = d('[data-focus-q]'))) { $('#q')?.focus(); return; }
   if ((x = d('[data-pop]'))) { const id = x.dataset.pop; pop = pop === id ? null : id; if (id === 'date') { pick = null; calMonth = null; } render(); return; }
-  if ((x = d('[data-quick]'))) { const q = QUICK.find((z) => z[0] === x.dataset.quick); if (q) { S.page = q[2](); S.pageNo = 0; closePanel(); pop = q[0] === 'attention' ? 'alerts' : null; renderNav(); await reload(); window.scrollTo(0, 0); } return; }
+  if ((x = d('[data-quick]'))) { const q = QUICK.find((z) => z[0] === x.dataset.quick); if (q) { closePanel(); S.page = q[2](); S.pageNo = 0; pop = q[0] === 'attention' ? 'alerts' : null; writeHash(true); prevPage = S.page; renderNav(); await reload(); window.scrollTo(0, 0); } return; }
   if (d('[data-resetview]')) { S.period = 'latest'; S.cmp = 'prev4'; S.model = S.info.defaultModel.model; S.window = S.info.defaultModel.window; pop = null; reload(); return; }
   if ((x = d('[data-view]'))) { go(x.dataset.view); return; }
   if ((x = d('[data-level]'))) { S.level = x.dataset.level; S.pageNo = 0; if (S.level !== 'creatives' && S.sort.key === 'name') S.sort = { key: 'spend', dir: -1 }; writeHash(); render(); return; }
@@ -983,7 +984,16 @@ async function boot() {
   setCurrency(S.info.currency);
   if (!S.model || !S.info.twModels.some((m) => m.model === S.model)) S.model = S.info.defaultModel.model;
   if (!S.window || !S.info.twModels.some((m) => m.model === S.model && m.window === S.window)) S.window = S.info.defaultModel.window;
-  renderNav(); await reload(); if (S.open) openPanel(S.open);
+  prevPage = S.page; renderNav(); await reload(); if (S.open) openPanel(S.open);
+  // Back and Forward: restore what the address says (page, period, comparison, filters, open creative).
+  window.addEventListener('popstate', async () => {
+    for (const k of ['channels', 'stages', 'campaigns', 'markets', 'formats']) S[k] = new Set();
+    readHash(); pop = null; S.pageNo = 0; prevPage = S.page;
+    if (!S.model || !S.info.twModels.some((m) => m.model === S.model)) S.model = S.info.defaultModel.model;
+    if (!S.window || !S.info.twModels.some((m) => m.model === S.model && m.window === S.window)) S.window = S.info.defaultModel.window;
+    const open = S.open; $('#panel').classList.remove('open'); $('#scrim').classList.remove('on');
+    renderNav(); await reload(); if (open) openPanel(open); window.scrollTo(0, 0);
+  });
   window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(render, 200); });
   setInterval(async () => { try { const h = await api('/healthz'); if (h.builtAt && h.builtAt !== S.info.builtAt) { S.info = await api('/api/info'); weeklyKey = ''; await reload(); } } catch { /* ignore */ } }, 60000);
 }

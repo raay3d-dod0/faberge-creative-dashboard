@@ -654,8 +654,10 @@ ol.steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; col
 
 /* ---------------------------------------------------------------- page purpose + quick questions */
 .greet .purpose { font-size: 12.5px; font-weight: 600; color: var(--lime, #2b4a7e); margin-bottom: 4px; letter-spacing: .01em; }
-.quick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -6px 0 16px; }
-.quick-k { font-size: 12px; font-weight: 600; color: var(--ink-3); margin-right: 2px; }
-.qq { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
-.qq:hover { border-color: var(--ink-3); background: var(--card-2); }
+.quick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -4px 0 16px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(90deg, #16284f, #2b4a7e); box-shadow: 0 6px 18px rgba(22, 40, 79, .18); }
+.quick-k { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #fff; margin: 0 6px 0 4px; white-space: nowrap; }
+.quick-k svg { width: 15px; height: 15px; fill: none; stroke: #fde68a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.qq { height: 34px; padding: 0 15px; border-radius: 999px; border: 0; background: #fff; color: #16284f; font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); transition: background .15s, color .15s, transform .15s; }
+.qq:hover { background: #fde68a; color: #16284f; transform: translateY(-1px); }
+.qq:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
 @media print { .quick, .greet .purpose { display: none !important; } }
